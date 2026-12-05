@@ -76,6 +76,11 @@ EBX_LIB_DIR=<...> tools/package.sh
 The war embeds Jackson 2.18.12 (Apache License 2.0), pinned by SHA-256, because a standard ON EBX server has none in its lib folder.
 `tools/jackson_jars.sh` takes the jars from `JACKSON_JAR_DIR`, the on-ebx jar store (`~/.local/share/on-ebx-jars/maven`) or Maven Central.
 
+## Maintainer
+
+[Bala Kandhan](https://github.com/BalaKandhan), ON EBX. Questions and problems: open an
+[issue](https://github.com/on-ebx/ebx-ai-functions/issues) with the log `ebxLog/ebx-ai-functions.log`.
+
 ## Licence
 
 Apache License 2.0 (see LICENSE and NOTICE). Third-party components: THIRD-PARTY-NOTICES.md.
