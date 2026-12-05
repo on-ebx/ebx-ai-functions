@@ -1,0 +1,179 @@
+{
+ "format": "ebx-form-layout/1",
+ "name": "Notes (AI demo)",
+ "model": "${model}",
+ "table": "/root/Note",
+ "locales": [
+  "en-US"
+ ],
+ "tabs": [
+  {
+   "id": "note",
+   "label": {
+    "en-US": "Note",
+    "fr-FR": "Note"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "t",
+        "title": {
+         "en-US": "Text",
+         "fr-FR": "Texte"
+        },
+        "fields": [
+         {
+          "p": "/id"
+         },
+         {
+          "p": "/text",
+          "w": "area",
+          "wide": true
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "type": "actions",
+        "id": "ai",
+        "title": {
+         "en-US": "AI Assistant",
+         "fr-FR": "Assistant IA"
+        },
+        "hideCreate": true,
+        "items": [
+         {
+          "label": {
+           "en-US": "Open the AI Assistant",
+           "fr-FR": "Ouvrir l'assistant IA"
+          },
+          "service": "@executeAssistant",
+          "tone": "accent"
+         }
+        ]
+       }
+      ]
+     ],
+     "ratio": "21"
+    },
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "c",
+        "title": {
+         "en-US": "Classification",
+         "fr-FR": "Classification"
+        },
+        "fields": [
+         {
+          "p": "/languageCode"
+         },
+         {
+          "p": "/languageName"
+         },
+         {
+          "p": "/sentiment"
+         },
+         {
+          "p": "/topic"
+         },
+         {
+          "p": "/containsPersonalData"
+         },
+         {
+          "p": "/personalDataTypes"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "type": "panel",
+        "id": "x",
+        "title": {
+         "en-US": "Contact found in the text",
+         "fr-FR": "Contact trouvé dans le texte"
+        },
+        "fields": [
+         {
+          "p": "/contactName"
+         },
+         {
+          "p": "/contactEmail"
+         },
+         {
+          "p": "/contactPhone"
+         },
+         {
+          "p": "/contactOrganization"
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "w",
+        "title": {
+         "en-US": "Written by the AI",
+         "fr-FR": "Rédigé par l'IA"
+        },
+        "fields": [
+         {
+          "p": "/summary",
+          "w": "area",
+          "wide": true
+         },
+         {
+          "p": "/correctedText",
+          "w": "area",
+          "wide": true
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "label": {
+    "en-US": "History",
+    "fr-FR": "Historique"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "recordInfo",
+        "id": "info",
+        "style": "grid",
+        "relative": true,
+        "hideCreate": true
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "x-revision": 7
+}

@@ -1,0 +1,381 @@
+{
+ "x-revision": 3,
+ "x-label": "AI functions",
+ "format": "ebx-layout-designer/explorer",
+ "version": 1,
+ "title": {
+  "en-US": "AI functions",
+  "fr-FR": "Fonctions IA"
+ },
+ "openTo": [],
+ "freshness": {
+  "mode": "auto"
+ },
+ "variants": [
+  {
+   "id": "std",
+   "name": {
+    "en-US": "Standard",
+    "fr-FR": "Standard"
+   },
+   "roles": [],
+   "layout": {
+    "search": {
+     "fields": [
+      "/name",
+      "/description",
+      "/code"
+     ],
+     "placeholder": {
+      "en-US": "What should the AI do? Address, LEI, translate, summarize…",
+      "fr-FR": "Que doit faire l'IA ? Adresse, LEI, traduire, résumer…"
+     }
+    },
+    "header": {
+     "links": [
+      {
+       "label": {
+        "en-US": "Used on tables",
+        "fr-FR": "Utilisées sur des tables"
+       },
+       "table": "/root/Binding"
+      },
+      {
+       "label": {
+        "en-US": "Test runs",
+        "fr-FR": "Exécutions de tests"
+       },
+       "table": "/root/EvaluationRun"
+      },
+      {
+       "label": {
+        "en-US": "All functions as a table",
+        "fr-FR": "Toutes les fonctions en table"
+       },
+       "table": "/root/Function"
+      }
+     ]
+    },
+    "facets": [
+     {
+      "id": "category",
+      "kind": "field",
+      "field": "/category",
+      "title": {
+       "en-US": "What it does",
+       "fr-FR": "Ce qu'elle fait"
+      },
+      "widget": "checks",
+      "open": true
+     },
+     {
+      "id": "state",
+      "kind": "flags",
+      "title": {
+       "en-US": "Where it stands",
+       "fr-FR": "Où elle en est"
+      },
+      "open": true,
+      "flags": [
+       {
+        "id": "installed",
+        "label": {
+         "en-US": "Active in an AI Assistant",
+         "fr-FR": "Active dans un assistant IA"
+        },
+        "tone": "ok",
+        "when": {
+         "field": "/activeCount",
+         "gt": 0
+        }
+       },
+       {
+        "id": "used",
+        "label": {
+         "en-US": "Used on a table",
+         "fr-FR": "Utilisée sur une table"
+        },
+        "tone": "info",
+        "when": {
+         "field": "/tablesCount",
+         "gt": 0
+        }
+       },
+       {
+        "id": "allPassed",
+        "label": {
+         "en-US": "All tests passed",
+         "fr-FR": "Tous les tests réussis"
+        },
+        "tone": "ok",
+        "when": {
+         "field": "/bestPassRate",
+         "ge": 100
+        }
+       },
+       {
+        "id": "notTested",
+        "label": {
+         "en-US": "Never tested",
+         "fr-FR": "Jamais testée"
+        },
+        "tone": "warn",
+        "when": {
+         "any": [
+          {
+           "field": "/runsCount",
+           "empty": true
+          },
+          {
+           "field": "/runsCount",
+           "eq": 0
+          }
+         ]
+        }
+       },
+       {
+        "id": "weak",
+        "label": {
+         "en-US": "Tested, below 80 %",
+         "fr-FR": "Testée, sous 80 %"
+        },
+        "tone": "bad",
+        "when": {
+         "all": [
+          {
+           "field": "/runsCount",
+           "gt": 0
+          },
+          {
+           "field": "/bestPassRate",
+           "lt": 80
+          }
+         ]
+        }
+       },
+       {
+        "id": "local",
+        "label": {
+         "en-US": "Local changes kept",
+         "fr-FR": "Modifications locales gardées"
+        },
+        "tone": "accent",
+        "when": {
+         "field": "/locked",
+         "in": [
+          "true"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "status",
+      "kind": "field",
+      "field": "/status",
+      "title": {
+       "en-US": "Status",
+       "fr-FR": "Statut"
+      },
+      "widget": "chips",
+      "open": false
+     },
+     {
+      "id": "pack",
+      "kind": "field",
+      "field": "/pack",
+      "title": {
+       "en-US": "Library",
+       "fr-FR": "Bibliothèque"
+      },
+      "widget": "checks",
+      "open": false
+     }
+    ],
+    "tiles": [
+     {
+      "id": "installed",
+      "label": {
+       "en-US": "Active in an AI Assistant",
+       "fr-FR": "Actives dans un assistant IA"
+      },
+      "tone": "ok",
+      "flag": "installed"
+     },
+     {
+      "id": "allPassed",
+      "label": {
+       "en-US": "All tests passed",
+       "fr-FR": "Tous les tests réussis"
+      },
+      "tone": "accent",
+      "flag": "allPassed"
+     },
+     {
+      "id": "notTested",
+      "label": {
+       "en-US": "Never tested",
+       "fr-FR": "Jamais testées"
+      },
+      "tone": "warn",
+      "flag": "notTested"
+     },
+     {
+      "id": "weak",
+      "label": {
+       "en-US": "To improve (below 80 %)",
+       "fr-FR": "À améliorer (sous 80 %)"
+      },
+      "tone": "bad",
+      "flag": "weak"
+     }
+    ],
+    "group": {
+     "field": "/displayGroup",
+     "dir": "asc"
+    },
+    "sorts": [
+     {
+      "field": "/number",
+      "dir": "asc",
+      "label": {
+       "en-US": "Number",
+       "fr-FR": "Numéro"
+      }
+     },
+     {
+      "field": "/name",
+      "dir": "asc",
+      "label": {
+       "en-US": "Name",
+       "fr-FR": "Nom"
+      }
+     },
+     {
+      "field": "/tablesCount",
+      "dir": "desc",
+      "label": {
+       "en-US": "Most used",
+       "fr-FR": "Les plus utilisées"
+      }
+     },
+     {
+      "field": "/lastTestedAt",
+      "dir": "desc",
+      "label": {
+       "en-US": "Recently tested",
+       "fr-FR": "Testées récemment"
+      }
+     }
+    ],
+    "pageSize": 48,
+    "card": {
+     "layout": "vertical",
+     "layouts": [
+      "vertical",
+      "compact"
+     ],
+     "minWidth": 300,
+     "edge": "pill",
+     "title": "/name",
+     "overline": [
+      {
+       "field": "/number",
+       "widget": "mono",
+       "options": {
+        "prefix": "#"
+       }
+      },
+      {
+       "field": "/category",
+       "widget": "text"
+      }
+     ],
+     "pill": {
+      "field": "/status",
+      "colors": {
+       "PUBLISHED": "ok",
+       "TESTED": "accent",
+       "DRAFT": "info",
+       "RETIRED": "muted"
+      },
+      "default": "muted"
+     },
+     "lines": [
+      {
+       "field": "/description",
+       "widget": "text",
+       "options": {
+        "nolabel": true
+       }
+      },
+      {
+       "field": "/lastTestedAt",
+       "widget": "relative",
+       "label": {
+        "en-US": "Last tested",
+        "fr-FR": "Dernier test"
+       }
+      }
+     ],
+     "tags": [
+      {
+       "flags": "state",
+       "widget": "flags"
+      }
+     ],
+     "kpis": [
+      {
+       "field": "/testsCount",
+       "widget": "num",
+       "label": {
+        "en-US": "Tests",
+        "fr-FR": "Tests"
+       }
+      },
+      {
+       "field": "/bestPassRate",
+       "widget": "ring",
+       "options": {
+        "max": 100,
+        "green": 90,
+        "amber": 70
+       },
+       "label": {
+        "en-US": "Best pass rate",
+        "fr-FR": "Meilleur taux"
+       }
+      },
+      {
+       "field": "/tablesCount",
+       "widget": "num",
+       "label": {
+        "en-US": "Tables",
+        "fr-FR": "Tables"
+       }
+      }
+     ],
+     "actions": [
+      {
+       "action": "open"
+      },
+      {
+       "service": "ebx-ai-functions@Evaluate",
+       "label": {
+        "en-US": "Test",
+        "fr-FR": "Tester"
+       }
+      },
+      {
+       "service": "ebx-ai-functions@UseOnTable",
+       "label": {
+        "en-US": "Use on a table",
+        "fr-FR": "Utiliser sur une table"
+       }
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

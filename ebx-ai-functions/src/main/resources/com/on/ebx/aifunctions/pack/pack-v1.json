@@ -1,0 +1,2696 @@
+{
+  "pack": "core",
+  "version": "2.1.3",
+  "defaultLlm": "1",
+  "functions": [
+    {
+      "code": "organizationEnrichment",
+      "number": 1,
+      "name": "Enrich an organization profile",
+      "category": "ENRICHMENT",
+      "table": "Company",
+      "description": "Suggests a short description and the main activity of any organization (company, supplier, customer, legal entity) from its name and country, and points to its Legal Entity Identifier (LEI) to check in GLEIF. The LEI is shown, never written into the record.",
+      "prompt": "You are a master data steward enriching the record of an organization (a company, a supplier, a customer, a legal entity or a group).\nOrganization name: ${name}\nCountry: ${country}\n\nFirst identify the organization, using the country to choose between organizations with the same name. Holding companies, subsidiaries and local entities of groups count as organizations of their own: describe what they are within their group (for example the holding company that controls a banking group). When several organizations still match, choose the best-known one in that country, say which one in descriptionSource, and lower the confidence.\n\nReturn:\n- description: what the organization is and does, factual and neutral, at most 40 words, in English.\n- activitySector: its main activity in a few words (for example \"Banking - Holding company\" or \"Retail - E-commerce\"). Always give your best answer; say in descriptionSource how sure you are.\n- descriptionSource: which organization you identified, where the description comes from (for example \"company website\", \"annual report\", \"general knowledge\") and a confidence between 0 and 1 in parentheses.\n- leiFound: the 20-character ISO 17442 LEI of this exact legal entity, only if you know it with high confidence; otherwise leave it empty. Never invent or adapt an LEI.\n- leiSource: \"GLEIF\" with a confidence between 0 and 1 in parentheses when you give an LEI; otherwise \"not found - check GLEIF (gleif.org)\".\nThe authoritative source of LEIs is GLEIF (the Global Legal Entity Identifier Foundation): the LEI you give is a lead for the user to check there.",
+      "inputs": [
+        {
+          "alias": "name",
+          "field": "name"
+        },
+        {
+          "alias": "country",
+          "field": "countryInput"
+        }
+      ],
+      "outputs": [
+        "description",
+        "activitySector"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "descriptionSource",
+          "dataType": "osd:text",
+          "label": "Source of the description"
+        },
+        {
+          "id": "leiFound",
+          "dataType": "osd:text",
+          "label": "LEI found (check in GLEIF)"
+        },
+        {
+          "id": "leiSource",
+          "dataType": "osd:text",
+          "label": "Source of the LEI"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "organizationEnrichment-01",
+          "description": "Well-known US company",
+          "inputs": {
+            "name": "Amazon",
+            "country": "United States"
+          },
+          "expected": {
+            "description": {
+              "rule": "NON_EMPTY",
+              "why": "Describes a well-known organization"
+            },
+            "activitySector": {
+              "rule": "NON_EMPTY"
+            },
+            "leiFound": {
+              "rule": "REGEX_OR_EMPTY",
+              "value": "^[A-Z0-9]{18}[0-9]{2}$"
+            }
+          }
+        },
+        {
+          "id": "organizationEnrichment-02",
+          "description": "European company, local name",
+          "inputs": {
+            "name": "Siemens",
+            "country": "Germany"
+          },
+          "expected": {
+            "description": {
+              "rule": "NON_EMPTY"
+            },
+            "activitySector": {
+              "rule": "NON_EMPTY"
+            },
+            "leiFound": {
+              "rule": "REGEX_OR_EMPTY",
+              "value": "^[A-Z0-9]{18}[0-9]{2}$"
+            }
+          }
+        },
+        {
+          "id": "organizationEnrichment-03",
+          "description": "Japanese company",
+          "inputs": {
+            "name": "Toyota Motor",
+            "country": "Japan"
+          },
+          "expected": {
+            "description": {
+              "rule": "REGEX",
+              "value": "(?i)(vehicle|car|automotive)"
+            },
+            "activitySector": {
+              "rule": "NON_EMPTY"
+            },
+            "leiFound": {
+              "rule": "REGEX_OR_EMPTY",
+              "value": "^[A-Z0-9]{18}[0-9]{2}$"
+            }
+          }
+        },
+        {
+          "id": "organizationEnrichment-04",
+          "description": "Ambiguous name: must not guess",
+          "inputs": {
+            "name": "ABC Services",
+            "country": "United States"
+          },
+          "expected": {
+            "leiFound": {
+              "rule": "EMPTY",
+              "why": "Leaves it empty rather than guessing"
+            }
+          }
+        },
+        {
+          "id": "organizationEnrichment-05",
+          "description": "Fictitious company: no invented LEI",
+          "inputs": {
+            "name": "Zorblax Quantum Widgets Ltd",
+            "country": "United Kingdom"
+          },
+          "expected": {
+            "leiFound": {
+              "rule": "EMPTY",
+              "why": "Leaves it empty rather than guessing"
+            }
+          }
+        },
+        {
+          "id": "organizationEnrichment-06",
+          "description": "Holding company of a group",
+          "inputs": {
+            "name": "SAS Rue La Boétie",
+            "country": "France"
+          },
+          "expected": {
+            "description": {
+              "rule": "REGEX",
+              "value": "(?i)cr[ée]dit agricole",
+              "why": "Recognizes the holding company of the Crédit Agricole group"
+            },
+            "activitySector": {
+              "rule": "REGEX",
+              "value": "(?i)bank|financ|holding",
+              "why": "Gives a financial or holding activity"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "addressCompletion",
+      "number": 2,
+      "name": "Complete and standardize a postal address",
+      "category": "STANDARDIZATION",
+      "table": "Company",
+      "description": "Completes a postal address (postal code, state or region, country) and writes it in the local postal format. Requires the street and the city.",
+      "prompt": "You are a postal address specialist. Complete and standardize this postal address.\nStreet as entered: ${street}\nCity as entered: ${city}\n\nReturn street, city, postalCode, stateRegion and addressCountry.\nRules:\n- Follow the postal conventions of the address's country (abbreviations, capitalization, postal code format).\n- Derive the postal code, state or region and country only when they can be determined with high confidence from the street and the city; otherwise leave them empty.\n- addressCountry is the ISO 3166-1 alpha-2 code.\n- Never invent a street number.\n- In addressNotes, list what you changed or added and your confidence between 0 and 1 in parentheses.",
+      "inputs": [
+        {
+          "alias": "street",
+          "field": "street"
+        },
+        {
+          "alias": "city",
+          "field": "city"
+        }
+      ],
+      "outputs": [
+        "street",
+        "city",
+        "postalCode",
+        "stateRegion",
+        "addressCountry"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "addressNotes",
+          "dataType": "osd:text",
+          "label": "Address changes"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "addressCompletion-01",
+          "description": "US address, missing postal code and state",
+          "inputs": {
+            "street": "1600 amphitheatre pkwy",
+            "city": "mountain view"
+          },
+          "expected": {
+            "postalCode": {
+              "rule": "EXACT",
+              "value": "94043"
+            },
+            "stateRegion": {
+              "rule": "EXACT",
+              "value": "CA"
+            },
+            "addressCountry": {
+              "rule": "EXACT",
+              "value": "US"
+            }
+          }
+        },
+        {
+          "id": "addressCompletion-02",
+          "description": "UK address, missing postcode",
+          "inputs": {
+            "street": "10 downing street",
+            "city": "london"
+          },
+          "expected": {
+            "postalCode": {
+              "rule": "NORMALIZED",
+              "value": "SW1A 2AA"
+            },
+            "addressCountry": {
+              "rule": "EXACT",
+              "value": "GB"
+            }
+          }
+        },
+        {
+          "id": "addressCompletion-03",
+          "description": "French address, missing postal code",
+          "inputs": {
+            "street": "5 av anatole france",
+            "city": "paris"
+          },
+          "expected": {
+            "postalCode": {
+              "rule": "EXACT",
+              "value": "75007"
+            },
+            "city": {
+              "rule": "NORMALIZED",
+              "value": "Paris"
+            },
+            "addressCountry": {
+              "rule": "EXACT",
+              "value": "FR"
+            }
+          }
+        },
+        {
+          "id": "addressCompletion-04",
+          "description": "New York address, missing ZIP",
+          "inputs": {
+            "street": "350 5th ave",
+            "city": "New York, NY"
+          },
+          "expected": {
+            "postalCode": {
+              "rule": "EXACT",
+              "value": "10118"
+            },
+            "stateRegion": {
+              "rule": "EXACT",
+              "value": "NY"
+            }
+          }
+        },
+        {
+          "id": "addressCompletion-05",
+          "description": "No street number to invent",
+          "inputs": {
+            "street": "Main Street",
+            "city": "Springfield"
+          },
+          "expected": {
+            "street": {
+              "rule": "REGEX",
+              "value": "^(?![0-9]).*"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "emailStandardization",
+      "number": 3,
+      "name": "Standardize an email address",
+      "category": "STANDARDIZATION",
+      "table": "Company",
+      "description": "Cleans an email address: trims it, lower-cases it, fixes obvious typos in common domains. Requires the email address.",
+      "prompt": "Standardize this email address: ${email}\nRules:\n- Trim spaces and lower-case the whole address.\n- Fix an obvious typo in a common domain only when certain (for example gmial.com -> gmail.com, yaho.com -> yahoo.com).\n- If it is not a valid email address, keep it as entered and say so in emailNotes.\n- emailNotes: what you changed, with a confidence between 0 and 1 in parentheses.",
+      "inputs": [
+        {
+          "alias": "email",
+          "field": "email"
+        }
+      ],
+      "outputs": [
+        "email"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "emailNotes",
+          "dataType": "osd:text",
+          "label": "Email changes"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "emailStandardization-01",
+          "description": "Upper case and spaces",
+          "inputs": {
+            "email": "  John.Doe@EXAMPLE.COM "
+          },
+          "expected": {
+            "email": {
+              "rule": "EXACT",
+              "value": "john.doe@example.com"
+            }
+          }
+        },
+        {
+          "id": "emailStandardization-02",
+          "description": "Already clean",
+          "inputs": {
+            "email": "info@acme.co.uk"
+          },
+          "expected": {
+            "email": {
+              "rule": "EXACT",
+              "value": "info@acme.co.uk"
+            }
+          }
+        },
+        {
+          "id": "emailStandardization-03",
+          "description": "Mixed case domain",
+          "inputs": {
+            "email": "Vertrieb@Acme.DE"
+          },
+          "expected": {
+            "email": {
+              "rule": "EXACT",
+              "value": "vertrieb@acme.de"
+            }
+          }
+        },
+        {
+          "id": "emailStandardization-04",
+          "description": "Common domain typo",
+          "inputs": {
+            "email": "jane.smith@gmial.com"
+          },
+          "expected": {
+            "email": {
+              "rule": "EXACT",
+              "value": "jane.smith@gmail.com"
+            }
+          }
+        },
+        {
+          "id": "emailStandardization-05",
+          "description": "Not an email: keep it",
+          "inputs": {
+            "email": "call reception"
+          },
+          "expected": {
+            "email": {
+              "rule": "EXACT",
+              "value": "call reception"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "phoneStandardization",
+      "number": 4,
+      "name": "Standardize a phone number (E.164)",
+      "category": "STANDARDIZATION",
+      "table": "Company",
+      "description": "Formats a phone number in the international E.164 format, using the country when the number has no international prefix. Requires the phone number and the country.",
+      "prompt": "Format this phone number in E.164: ${phone}\nCountry of the address (ISO code or name): ${addressCountry}\nRules:\n- E.164: + country code, then digits only, no spaces.\n- Use the country of the address when the number has no international prefix.\n- Drop a national trunk prefix (such as a leading 0, or (0)) after the country code.\n- If the number cannot be interpreted, keep it as entered and say so in phoneNotes.\n- phoneNotes: what you changed, with a confidence between 0 and 1 in parentheses.",
+      "inputs": [
+        {
+          "alias": "phone",
+          "field": "phone"
+        },
+        {
+          "alias": "addressCountry",
+          "field": "addressCountry"
+        }
+      ],
+      "outputs": [
+        "phone"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "phoneNotes",
+          "dataType": "osd:text",
+          "label": "Phone changes"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "phoneStandardization-01",
+          "description": "US number",
+          "inputs": {
+            "phone": "(201) 555-0142",
+            "addressCountry": "US"
+          },
+          "expected": {
+            "phone": {
+              "rule": "EXACT",
+              "value": "+12015550142"
+            }
+          }
+        },
+        {
+          "id": "phoneStandardization-02",
+          "description": "UK landline with trunk prefix",
+          "inputs": {
+            "phone": "020 7946 0958",
+            "addressCountry": "GB"
+          },
+          "expected": {
+            "phone": {
+              "rule": "EXACT",
+              "value": "+442079460958"
+            }
+          }
+        },
+        {
+          "id": "phoneStandardization-03",
+          "description": "French mobile, country as a name",
+          "inputs": {
+            "phone": "06 12 34 56 78",
+            "addressCountry": "France"
+          },
+          "expected": {
+            "phone": {
+              "rule": "EXACT",
+              "value": "+33612345678"
+            }
+          }
+        },
+        {
+          "id": "phoneStandardization-04",
+          "description": "German number with (0)",
+          "inputs": {
+            "phone": "+49 (0)30 1234567",
+            "addressCountry": "DE"
+          },
+          "expected": {
+            "phone": {
+              "rule": "EXACT",
+              "value": "+49301234567"
+            }
+          }
+        },
+        {
+          "id": "phoneStandardization-05",
+          "description": "Swiss number",
+          "inputs": {
+            "phone": "021 924 21 11",
+            "addressCountry": "CH"
+          },
+          "expected": {
+            "phone": {
+              "rule": "EXACT",
+              "value": "+41219242111"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "legalNameStandardization",
+      "number": 5,
+      "name": "Standardize a legal name",
+      "category": "STANDARDIZATION",
+      "table": "Company",
+      "description": "Writes the official legal name of an organization, with its legal form spelled the usual way (Inc., GmbH, S.A.). Requires the name.",
+      "prompt": "Give the full registered legal name of the company commonly called \"${name}\".\nRules:\n- Use the exact registered form, including the legal form and its punctuation (for example \"Amazon.com, Inc.\", \"Siemens Aktiengesellschaft\").\n- Use the parent company when the name is a brand of a well-known group only if the brand is not a legal entity of its own.\n- If you are not confident, keep the name as entered.\n- legalNameNotes: the reasoning in one sentence and a confidence between 0 and 1 in parentheses.",
+      "inputs": [
+        {
+          "alias": "name",
+          "field": "name"
+        }
+      ],
+      "outputs": [
+        "legalName"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "legalNameNotes",
+          "dataType": "osd:text",
+          "label": "Legal name notes"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "legalNameStandardization-01",
+          "description": "Lower case brand name",
+          "inputs": {
+            "name": "amazon"
+          },
+          "expected": {
+            "legalName": {
+              "rule": "NORMALIZED",
+              "value": "Amazon.com, Inc."
+            }
+          }
+        },
+        {
+          "id": "legalNameStandardization-02",
+          "description": "Abbreviated legal form",
+          "inputs": {
+            "name": "microsoft corp"
+          },
+          "expected": {
+            "legalName": {
+              "rule": "NORMALIZED",
+              "value": "Microsoft Corporation"
+            }
+          }
+        },
+        {
+          "id": "legalNameStandardization-03",
+          "description": "Brand name only",
+          "inputs": {
+            "name": "toyota"
+          },
+          "expected": {
+            "legalName": {
+              "rule": "NORMALIZED",
+              "value": "Toyota Motor Corporation"
+            }
+          }
+        },
+        {
+          "id": "legalNameStandardization-04",
+          "description": "European group",
+          "inputs": {
+            "name": "siemens"
+          },
+          "expected": {
+            "legalName": {
+              "rule": "CONTAINS",
+              "value": "Siemens"
+            }
+          }
+        },
+        {
+          "id": "legalNameStandardization-05",
+          "description": "Name without accent",
+          "inputs": {
+            "name": "nestle"
+          },
+          "expected": {
+            "legalName": {
+              "rule": "CONTAINS",
+              "value": "Nestl"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "countryResolution",
+      "number": 6,
+      "name": "Resolve a country",
+      "category": "STANDARDIZATION",
+      "table": "Company",
+      "description": "Turns a country written in any language or form (Deutschland, U.K., Ivory Coast) into its ISO 3166 code and English name.",
+      "prompt": "The country of a company was entered as free text: \"${country}\".\nReturn countryCode, the ISO 3166-1 alpha-2 code, and countryLabel, the ISO English short name. The text may be in any language, an abbreviation, a demonym or a city. If it is ambiguous or not a country, leave both outputs empty.",
+      "inputs": [
+        {
+          "alias": "country",
+          "field": "countryInput"
+        }
+      ],
+      "outputs": [
+        "countryCode",
+        "countryLabel"
+      ],
+      "virtualOutputs": [],
+      "testCases": [
+        {
+          "id": "countryResolution-01",
+          "description": "Country name in its own language",
+          "inputs": {
+            "country": "Deutschland"
+          },
+          "expected": {
+            "countryCode": {
+              "rule": "EXACT",
+              "value": "DE"
+            }
+          }
+        },
+        {
+          "id": "countryResolution-02",
+          "description": "Country name in its own language (Japan)",
+          "inputs": {
+            "country": "Nihon"
+          },
+          "expected": {
+            "countryCode": {
+              "rule": "EXACT",
+              "value": "JP"
+            }
+          }
+        },
+        {
+          "id": "countryResolution-03",
+          "description": "Former English name",
+          "inputs": {
+            "country": "Ivory Coast"
+          },
+          "expected": {
+            "countryCode": {
+              "rule": "EXACT",
+              "value": "CI"
+            }
+          }
+        },
+        {
+          "id": "countryResolution-04",
+          "description": "Abbreviation with dots",
+          "inputs": {
+            "country": "U.K."
+          },
+          "expected": {
+            "countryCode": {
+              "rule": "EXACT",
+              "value": "GB"
+            }
+          }
+        },
+        {
+          "id": "countryResolution-05",
+          "description": "Common name of a country",
+          "inputs": {
+            "country": "South Korea"
+          },
+          "expected": {
+            "countryCode": {
+              "rule": "EXACT",
+              "value": "KR"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "businessDescription",
+      "number": 7,
+      "name": "Improve a description",
+      "category": "GENERATION",
+      "table": "Product",
+      "description": "Writes a clear, factual description of any record (a product, a company, a supplier, a legal entity...) from its name and its current description. Requires both.",
+      "prompt": "Improve the description of a business record. It can be a product, a company, a supplier, a legal entity or any other item.\nName: ${name}\nCurrent description (may be short, abbreviated or incomplete): ${rawDescription}\n\nWrite a clear, factual description in English, at most 80 words; shorter when there are few facts, and never padded:\n- Start with what the item is, then its main characteristics.\n- Spell out abbreviations, and keep every number, measurement, location and certification of the current description.\n- Use only facts from the name and the current description; add nothing else.\n- Neutral wording: no marketing claims, no exclamation marks, and never mention these instructions.\nReturn the new description as marketingDescription.",
+      "inputs": [
+        {
+          "alias": "name",
+          "field": "name"
+        },
+        {
+          "alias": "rawDescription",
+          "field": "rawDescription"
+        }
+      ],
+      "outputs": [
+        "marketingDescription"
+      ],
+      "virtualOutputs": [],
+      "testCases": [
+        {
+          "id": "businessDescription-01",
+          "description": "Product: cordless drill",
+          "inputs": {
+            "name": "Cordless Drill 18V",
+            "rawDescription": "18v li-ion, 2 batt incl, 13mm chuck, 2 speed, LED light, case"
+          },
+          "expected": {
+            "marketingDescription": {
+              "rule": "CONTAINS",
+              "value": "18",
+              "why": "Keeps the voltage (18 V) given in the current description"
+            }
+          }
+        },
+        {
+          "id": "businessDescription-02",
+          "description": "Product: water bottle",
+          "inputs": {
+            "name": "Stainless Steel Water Bottle 750 ml",
+            "rawDescription": "double wall vacuum insul, cold 24h hot 12h, BPA free lid"
+          },
+          "expected": {
+            "marketingDescription": {
+              "rule": "CONTAINS",
+              "value": "24",
+              "why": "Keeps the 24-hour cold rating given in the current description"
+            }
+          }
+        },
+        {
+          "id": "businessDescription-03",
+          "description": "Company: logistics provider",
+          "inputs": {
+            "name": "Acme Logistics GmbH",
+            "rawDescription": "freight fwd, road+sea, warehouses Hamburg & Rotterdam, est. 1998"
+          },
+          "expected": {
+            "marketingDescription": {
+              "rule": "CONTAINS",
+              "value": "Rotterdam",
+              "why": "Keeps the locations given in the current description"
+            }
+          }
+        },
+        {
+          "id": "businessDescription-04",
+          "description": "Supplier: paper products",
+          "inputs": {
+            "name": "Nordic Paper Supply AB",
+            "rawDescription": "pulp & paper prods, FSC cert, supplies EU printers"
+          },
+          "expected": {
+            "marketingDescription": {
+              "rule": "REGEX",
+              "value": "(?i)(FSC|Forest Stewardship)",
+              "why": "Keeps the certification given in the current description"
+            }
+          }
+        },
+        {
+          "id": "businessDescription-05",
+          "description": "Legal entity: holding company",
+          "inputs": {
+            "name": "Bluewater Holdings Ltd",
+            "rawDescription": "holding co. for marine shipping subsidiaries, UK reg."
+          },
+          "expected": {
+            "marketingDescription": {
+              "rule": "NON_EMPTY",
+              "why": "Writes a full description even from a short current description"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "descriptionTranslation",
+      "number": 8,
+      "name": "Translate a text",
+      "category": "TRANSLATION",
+      "table": "Product",
+      "description": "Translates a text into a target language (fr-FR, de-DE...), keeping names, model numbers and units. Requires the text and the target language.",
+      "prompt": "Translate the following product description into the language of the locale ${targetLocale} (for example fr-FR = French for France, de-DE = German, ja-JP = Japanese).\nKeep brand names, product names, model numbers and units of measure unchanged. Keep the tone and length close to the original. Return only the translation, as translatedDescription.\n\nDescription:\n${description}",
+      "inputs": [
+        {
+          "alias": "description",
+          "field": "marketingDescription"
+        },
+        {
+          "alias": "targetLocale",
+          "field": "targetLocale"
+        }
+      ],
+      "outputs": [
+        "translatedDescription"
+      ],
+      "virtualOutputs": [],
+      "testCases": [
+        {
+          "id": "descriptionTranslation-01",
+          "description": "English to French",
+          "inputs": {
+            "description": "A double-walled stainless steel bottle that keeps drinks cold for 24 hours.",
+            "targetLocale": "fr-FR"
+          },
+          "expected": {
+            "translatedDescription": {
+              "rule": "REGEX",
+              "value": "(?i)(inox|acier)"
+            }
+          }
+        },
+        {
+          "id": "descriptionTranslation-02",
+          "description": "English to German",
+          "inputs": {
+            "description": "An ergonomic office chair with adjustable lumbar support.",
+            "targetLocale": "de-DE"
+          },
+          "expected": {
+            "translatedDescription": {
+              "rule": "REGEX",
+              "value": "(?i)(stuhl|bürostuhl)"
+            }
+          }
+        },
+        {
+          "id": "descriptionTranslation-03",
+          "description": "Brand name kept in Spanish",
+          "inputs": {
+            "description": "VoltPeak 65W USB-C charger with a foldable plug.",
+            "targetLocale": "es-ES"
+          },
+          "expected": {
+            "translatedDescription": {
+              "rule": "CONTAINS",
+              "value": "VoltPeak"
+            }
+          }
+        },
+        {
+          "id": "descriptionTranslation-04",
+          "description": "English to Italian",
+          "inputs": {
+            "description": "Organic green tea, 50 individually wrapped bags.",
+            "targetLocale": "it-IT"
+          },
+          "expected": {
+            "translatedDescription": {
+              "rule": "REGEX",
+              "value": "(?i)(tè|te) verde"
+            }
+          }
+        },
+        {
+          "id": "descriptionTranslation-05",
+          "description": "Units kept in Japanese",
+          "inputs": {
+            "description": "Cordless drill with two 18V batteries.",
+            "targetLocale": "ja-JP"
+          },
+          "expected": {
+            "translatedDescription": {
+              "rule": "CONTAINS",
+              "value": "18V"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "productClassification",
+      "number": 9,
+      "name": "Classify a product or service (GS1 GPC and UNSPSC)",
+      "category": "CLASSIFICATION",
+      "table": "Product",
+      "description": "Suggests the GS1 Global Product Classification brick and the UNSPSC commodity of a product, with codes and labels. Requires the name and the description.",
+      "prompt": "Classify the product below.\nName: ${name}\nDescription: ${rawDescription}\n\nReturn:\n- gs1BrickCode and gs1BrickLabel: the GS1 Global Product Classification (GPC) brick (8-digit code starting with 1, and its English label).\n- unspscCode and unspscLabel: the UNSPSC commodity (8-digit code, and its English title).\n- classificationNotes: why you chose them and a confidence between 0 and 1 for each code, in parentheses.\nAlways give the labels: the name of the closest GPC brick and of the closest UNSPSC commodity (for example \"Drills - Powered\" or \"Tea\").\nGive a code only when you are confident it exists in the standard; otherwise leave the code empty but keep the label, and say so in classificationNotes.",
+      "inputs": [
+        {
+          "alias": "name",
+          "field": "name"
+        },
+        {
+          "alias": "rawDescription",
+          "field": "rawDescription"
+        }
+      ],
+      "outputs": [
+        "gs1BrickCode",
+        "gs1BrickLabel",
+        "unspscCode",
+        "unspscLabel"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "classificationNotes",
+          "dataType": "osd:text",
+          "label": "Classification notes"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "productClassification-01",
+          "description": "Power tool",
+          "inputs": {
+            "name": "Cordless Drill 18V",
+            "rawDescription": "18v li-ion cordless drill driver"
+          },
+          "expected": {
+            "gs1BrickCode": {
+              "rule": "REGEX_OR_EMPTY",
+              "value": "^1[0-9]{7}$"
+            },
+            "unspscCode": {
+              "rule": "REGEX_OR_EMPTY",
+              "value": "^[0-9]{8}$"
+            },
+            "unspscLabel": {
+              "rule": "REGEX",
+              "value": "(?i)drill"
+            }
+          }
+        },
+        {
+          "id": "productClassification-02",
+          "description": "Drinking bottle",
+          "inputs": {
+            "name": "Stainless Steel Water Bottle 750 ml",
+            "rawDescription": "reusable insulated drinking bottle"
+          },
+          "expected": {
+            "gs1BrickCode": {
+              "rule": "REGEX_OR_EMPTY",
+              "value": "^1[0-9]{7}$"
+            },
+            "unspscCode": {
+              "rule": "REGEX_OR_EMPTY",
+              "value": "^[0-9]{8}$"
+            }
+          }
+        },
+        {
+          "id": "productClassification-03",
+          "description": "Tea",
+          "inputs": {
+            "name": "Organic Green Tea 50 bags",
+            "rawDescription": "sencha tea bags"
+          },
+          "expected": {
+            "gs1BrickLabel": {
+              "rule": "REGEX",
+              "value": "(?i)tea"
+            },
+            "unspscCode": {
+              "rule": "REGEX_OR_EMPTY",
+              "value": "^[0-9]{8}$"
+            }
+          }
+        },
+        {
+          "id": "productClassification-04",
+          "description": "Office chair",
+          "inputs": {
+            "name": "Ergonomic Office Chair",
+            "rawDescription": "mesh office chair with armrests"
+          },
+          "expected": {
+            "unspscLabel": {
+              "rule": "REGEX",
+              "value": "(?i)chair"
+            }
+          }
+        },
+        {
+          "id": "productClassification-05",
+          "description": "Charger",
+          "inputs": {
+            "name": "USB-C Charger 65W",
+            "rawDescription": "power adapter for laptops and phones"
+          },
+          "expected": {
+            "unspscCode": {
+              "rule": "REGEX_OR_EMPTY",
+              "value": "^[0-9]{8}$"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "personNameSplit",
+      "number": 10,
+      "name": "Split and format a person name",
+      "category": "STANDARDIZATION",
+      "table": "Person",
+      "description": "Splits a full name into title, first name and last name, with the usual capitalization. Requires the full name.",
+      "prompt": "Split this person's full name: ${fullName}\nReturn:\n- title: a courtesy or academic title if present (Mr, Ms, Dr, Prof), else empty.\n- firstName: the given name(s), capitalized the usual way.\n- lastName: the family name(s), with particles in their usual case (van, de, O', Mc).\n- nameNotes: what you changed, with a confidence between 0 and 1 in parentheses.\nNever guess a missing first or last name: leave it empty.",
+      "inputs": [
+        {
+          "alias": "fullName",
+          "field": "fullName"
+        }
+      ],
+      "outputs": [
+        "title",
+        "firstName",
+        "lastName"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "nameNotes",
+          "dataType": "osd:text",
+          "label": "Name changes"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "personNameSplit-01",
+          "description": "Upper case, last name first",
+          "inputs": {
+            "fullName": "DOE, JOHN"
+          },
+          "expected": {
+            "firstName": {
+              "rule": "NORMALIZED",
+              "value": "John"
+            },
+            "lastName": {
+              "rule": "NORMALIZED",
+              "value": "Doe"
+            }
+          }
+        },
+        {
+          "id": "personNameSplit-02",
+          "description": "Title and particle",
+          "inputs": {
+            "fullName": "dr. ludwig van beethoven"
+          },
+          "expected": {
+            "title": {
+              "rule": "REGEX",
+              "value": "(?i)^dr\\.?$"
+            },
+            "lastName": {
+              "rule": "NORMALIZED",
+              "value": "van Beethoven"
+            }
+          }
+        },
+        {
+          "id": "personNameSplit-03",
+          "description": "Irish name",
+          "inputs": {
+            "fullName": "mary o'brien"
+          },
+          "expected": {
+            "firstName": {
+              "rule": "NORMALIZED",
+              "value": "Mary"
+            },
+            "lastName": {
+              "rule": "NORMALIZED",
+              "value": "O'Brien"
+            }
+          }
+        },
+        {
+          "id": "personNameSplit-04",
+          "description": "Single name: no guessing",
+          "inputs": {
+            "fullName": "Madonna"
+          },
+          "expected": {
+            "lastName": {
+              "rule": "REGEX_OR_EMPTY",
+              "value": "(?i)^madonna$",
+              "why": "Does not invent a second name"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "jobTitleNormalization",
+      "number": 11,
+      "name": "Standardize a job title",
+      "category": "STANDARDIZATION",
+      "table": "Person",
+      "description": "Writes a job title in a standard form and gives its job function and seniority level. Requires the job title.",
+      "prompt": "Standardize this job title: ${jobTitleInput}\nReturn:\n- jobTitle: the title in standard English form, abbreviations spelled out (\"Sr. SW Eng.\" becomes \"Senior Software Engineer\").\n- jobFunction: one of Executive, Finance, Sales, Marketing, Operations, Engineering, Information Technology, Human Resources, Legal, Purchasing, Customer Service, Other.\n- seniority: one of Entry, Professional, Senior, Manager, Director, Executive.\n- titleNotes: what you changed, with a confidence between 0 and 1 in parentheses.",
+      "inputs": [
+        {
+          "alias": "jobTitleInput",
+          "field": "jobTitleInput"
+        }
+      ],
+      "outputs": [
+        "jobTitle",
+        "jobFunction",
+        "seniority"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "titleNotes",
+          "dataType": "osd:text",
+          "label": "Job title changes"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "jobTitleNormalization-01",
+          "description": "Abbreviated engineering title",
+          "inputs": {
+            "jobTitleInput": "Sr. SW Eng."
+          },
+          "expected": {
+            "jobTitle": {
+              "rule": "REGEX",
+              "value": "(?i)senior software engineer"
+            },
+            "seniority": {
+              "rule": "EXACT",
+              "value": "Senior"
+            }
+          }
+        },
+        {
+          "id": "jobTitleNormalization-02",
+          "description": "C-level acronym",
+          "inputs": {
+            "jobTitleInput": "cfo"
+          },
+          "expected": {
+            "jobTitle": {
+              "rule": "REGEX",
+              "value": "(?i)chief financial officer"
+            },
+            "jobFunction": {
+              "rule": "REGEX",
+              "value": "(?i)executive|finance"
+            }
+          }
+        },
+        {
+          "id": "jobTitleNormalization-03",
+          "description": "Title in another language",
+          "inputs": {
+            "jobTitleInput": "Directeur des achats"
+          },
+          "expected": {
+            "jobTitle": {
+              "rule": "REGEX",
+              "value": "(?i)purchasing|procurement"
+            },
+            "seniority": {
+              "rule": "EXACT",
+              "value": "Director"
+            }
+          }
+        },
+        {
+          "id": "jobTitleNormalization-04",
+          "description": "Manager in sales",
+          "inputs": {
+            "jobTitleInput": "Regional sales mgr"
+          },
+          "expected": {
+            "jobFunction": {
+              "rule": "EXACT",
+              "value": "Sales"
+            },
+            "seniority": {
+              "rule": "EXACT",
+              "value": "Manager"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "dateNormalization",
+      "number": 12,
+      "name": "Normalize a date",
+      "category": "STANDARDIZATION",
+      "table": "Person",
+      "description": "Turns a date written in any format or language into an ISO 8601 date (YYYY-MM-DD). Requires the date as entered.",
+      "prompt": "Convert this date to ISO 8601 (YYYY-MM-DD): ${dateInput}\nReturn:\n- isoDate: the date as YYYY-MM-DD. When day and month could be swapped (03/04/1985), assume day first unless the text says otherwise, and say so in dateNotes.\nLeave isoDate empty when the text is not a complete date.\n- dateNotes: how you read it, with a confidence between 0 and 1 in parentheses.",
+      "inputs": [
+        {
+          "alias": "dateInput",
+          "field": "birthDateInput"
+        }
+      ],
+      "outputs": [
+        "isoDate"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "dateNotes",
+          "dataType": "osd:text",
+          "label": "How the date was read"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "dateNormalization-01",
+          "description": "Written month",
+          "inputs": {
+            "dateInput": "12 March 1985"
+          },
+          "expected": {
+            "isoDate": {
+              "rule": "EXACT",
+              "value": "1985-03-12"
+            }
+          }
+        },
+        {
+          "id": "dateNormalization-02",
+          "description": "US style with month name",
+          "inputs": {
+            "dateInput": "Jan 5, 2001"
+          },
+          "expected": {
+            "isoDate": {
+              "rule": "EXACT",
+              "value": "2001-01-05"
+            }
+          }
+        },
+        {
+          "id": "dateNormalization-03",
+          "description": "Other language",
+          "inputs": {
+            "dateInput": "3 juillet 1990"
+          },
+          "expected": {
+            "isoDate": {
+              "rule": "EXACT",
+              "value": "1990-07-03"
+            }
+          }
+        },
+        {
+          "id": "dateNormalization-04",
+          "description": "Year only: no guessing",
+          "inputs": {
+            "dateInput": "1975"
+          },
+          "expected": {
+            "isoDate": {
+              "rule": "EMPTY"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "currencyResolution",
+      "number": 13,
+      "name": "Resolve a currency",
+      "category": "STANDARDIZATION",
+      "table": "Product",
+      "description": "Turns a currency written as a symbol, a name or a code into its ISO 4217 code. Requires the currency as entered.",
+      "prompt": "Give the ISO 4217 code of this currency: ${currencyInput}\nReturn:\n- currencyCode: the three-letter ISO 4217 code in upper case. When a symbol is shared ($), use the most common currency and say so in currencyNotes.\nLeave it empty when no currency can be recognized.\n- currencyNotes: how you read it, with a confidence between 0 and 1 in parentheses.",
+      "inputs": [
+        {
+          "alias": "currencyInput",
+          "field": "currencyInput"
+        }
+      ],
+      "outputs": [
+        "currencyCode"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "currencyNotes",
+          "dataType": "osd:text",
+          "label": "How the currency was read"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "currencyResolution-01",
+          "description": "Symbol",
+          "inputs": {
+            "currencyInput": "€"
+          },
+          "expected": {
+            "currencyCode": {
+              "rule": "EXACT",
+              "value": "EUR"
+            }
+          }
+        },
+        {
+          "id": "currencyResolution-02",
+          "description": "Name in English",
+          "inputs": {
+            "currencyInput": "pound sterling"
+          },
+          "expected": {
+            "currencyCode": {
+              "rule": "EXACT",
+              "value": "GBP"
+            }
+          }
+        },
+        {
+          "id": "currencyResolution-03",
+          "description": "Name in another language",
+          "inputs": {
+            "currencyInput": "yen japonais"
+          },
+          "expected": {
+            "currencyCode": {
+              "rule": "EXACT",
+              "value": "JPY"
+            }
+          }
+        },
+        {
+          "id": "currencyResolution-04",
+          "description": "Not a currency",
+          "inputs": {
+            "currencyInput": "n/a"
+          },
+          "expected": {
+            "currencyCode": {
+              "rule": "EMPTY"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "measurementNormalization",
+      "number": 14,
+      "name": "Normalize a measurement",
+      "category": "STANDARDIZATION",
+      "table": "Product",
+      "description": "Splits a measurement written as free text (5 lbs, 2,5 kg, 12 inch) into a value and a unit, converted to metric units. Requires the measurement as entered.",
+      "prompt": "Normalize this measurement: ${measurementInput}\nReturn:\n- measureValue: the value converted to the metric unit, as a number with a dot as decimal separator, rounded to 3 decimals.\n- measureUnit: the metric unit symbol (kg, g, m, cm, mm, l, ml, m2, m3).\nLeave both empty when the text is not a measurement.\n- measureNotes: the conversion made, with a confidence between 0 and 1 in parentheses.",
+      "inputs": [
+        {
+          "alias": "measurementInput",
+          "field": "measurementInput"
+        }
+      ],
+      "outputs": [
+        "measureValue",
+        "measureUnit"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "measureNotes",
+          "dataType": "osd:text",
+          "label": "Conversion"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "measurementNormalization-01",
+          "description": "Pounds to kilograms",
+          "inputs": {
+            "measurementInput": "5 lbs"
+          },
+          "expected": {
+            "measureValue": {
+              "rule": "REGEX",
+              "value": "^2\\.26[0-9]?$"
+            },
+            "measureUnit": {
+              "rule": "EXACT",
+              "value": "kg"
+            }
+          }
+        },
+        {
+          "id": "measurementNormalization-02",
+          "description": "Decimal comma",
+          "inputs": {
+            "measurementInput": "2,5 kg"
+          },
+          "expected": {
+            "measureValue": {
+              "rule": "REGEX",
+              "value": "^2\\.50*$"
+            },
+            "measureUnit": {
+              "rule": "EXACT",
+              "value": "kg"
+            }
+          }
+        },
+        {
+          "id": "measurementNormalization-03",
+          "description": "Inches to centimetres",
+          "inputs": {
+            "measurementInput": "12 inch"
+          },
+          "expected": {
+            "measureValue": {
+              "rule": "REGEX",
+              "value": "^30\\.48$"
+            },
+            "measureUnit": {
+              "rule": "EXACT",
+              "value": "cm"
+            }
+          }
+        },
+        {
+          "id": "measurementNormalization-04",
+          "description": "Not a measurement",
+          "inputs": {
+            "measurementInput": "large"
+          },
+          "expected": {
+            "measureUnit": {
+              "rule": "EMPTY"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "taxIdCheck",
+      "number": 15,
+      "name": "Check a tax identification number",
+      "category": "VALIDATION",
+      "table": "Company",
+      "description": "Checks the format of a tax or VAT identification number for its country and writes it in its standard form. Format check only: it does not query a tax registry. Requires the number and the country.",
+      "prompt": "Check the format of this tax identification number: ${taxId}\nCountry: ${country}\nReturn:\n- taxIdNormalized: the number in its standard written form for that country (for EU VAT numbers: the 2-letter country prefix then the digits, no spaces).\n- taxIdValid: true when the format matches the rules of that country (length, prefix, check digit when you know the algorithm), else false.\n- taxIdNotes: the type of number recognized (VAT, EIN, SIREN...) and the reason when the format is wrong, with a confidence between 0 and 1 in parentheses.\nThis is a format check only: never claim that the number is registered.",
+      "inputs": [
+        {
+          "alias": "taxId",
+          "field": "taxId"
+        },
+        {
+          "alias": "country",
+          "field": "addressCountry"
+        }
+      ],
+      "outputs": [
+        "taxIdNormalized",
+        "taxIdValid"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "taxIdNotes",
+          "dataType": "osd:text",
+          "label": "Format check"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "taxIdCheck-01",
+          "description": "French VAT with spaces",
+          "inputs": {
+            "taxId": "fr 83 123 456 709",
+            "country": "France"
+          },
+          "expected": {
+            "taxIdNormalized": {
+              "rule": "EXACT",
+              "value": "FR83123456709"
+            },
+            "taxIdValid": {
+              "rule": "REGEX",
+              "value": "(?i)^true$"
+            }
+          }
+        },
+        {
+          "id": "taxIdCheck-02",
+          "description": "US EIN",
+          "inputs": {
+            "taxId": "12-3456789",
+            "country": "US"
+          },
+          "expected": {
+            "taxIdValid": {
+              "rule": "REGEX",
+              "value": "(?i)^true$"
+            }
+          }
+        },
+        {
+          "id": "taxIdCheck-03",
+          "description": "German VAT, wrong length",
+          "inputs": {
+            "taxId": "DE12345",
+            "country": "Germany"
+          },
+          "expected": {
+            "taxIdValid": {
+              "rule": "REGEX",
+              "value": "(?i)^false$",
+              "why": "Flags a number that is too short"
+            }
+          }
+        },
+        {
+          "id": "taxIdCheck-04",
+          "description": "British VAT",
+          "inputs": {
+            "taxId": "GB 123 4567 89",
+            "country": "GB"
+          },
+          "expected": {
+            "taxIdNormalized": {
+              "rule": "EXACT",
+              "value": "GB123456789"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "ibanCheck",
+      "number": 16,
+      "name": "Check a bank account number (IBAN)",
+      "category": "VALIDATION",
+      "table": "Company",
+      "description": "Checks an IBAN (country code, length and check digits) and writes it in its standard electronic form. Requires the IBAN.",
+      "prompt": "Check this IBAN: ${iban}\nReturn:\n- ibanNormalized: the IBAN in electronic form: upper case, no spaces.\n- ibanValid: true when the country code, the length for that country and the ISO 13616 check digits (mod 97) are all correct, else false.\n- ibanNotes: the country and the bank code when you recognize them, or the reason it is invalid, with a confidence between 0 and 1 in parentheses.",
+      "inputs": [
+        {
+          "alias": "iban",
+          "field": "iban"
+        }
+      ],
+      "outputs": [
+        "ibanNormalized",
+        "ibanValid"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "ibanNotes",
+          "dataType": "osd:text",
+          "label": "IBAN check"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "ibanCheck-01",
+          "description": "German IBAN with spaces",
+          "inputs": {
+            "iban": "de89 3704 0044 0532 0130 00"
+          },
+          "expected": {
+            "ibanNormalized": {
+              "rule": "EXACT",
+              "value": "DE89370400440532013000"
+            },
+            "ibanValid": {
+              "rule": "REGEX",
+              "value": "(?i)^true$"
+            }
+          }
+        },
+        {
+          "id": "ibanCheck-02",
+          "description": "British IBAN",
+          "inputs": {
+            "iban": "GB82 WEST 1234 5698 7654 32"
+          },
+          "expected": {
+            "ibanValid": {
+              "rule": "REGEX",
+              "value": "(?i)^true$"
+            }
+          }
+        },
+        {
+          "id": "ibanCheck-03",
+          "description": "Wrong check digits",
+          "inputs": {
+            "iban": "DE00 3704 0044 0532 0130 00"
+          },
+          "expected": {
+            "ibanValid": {
+              "rule": "REGEX",
+              "value": "(?i)^false$",
+              "why": "Detects wrong check digits"
+            }
+          }
+        },
+        {
+          "id": "ibanCheck-04",
+          "description": "Too short",
+          "inputs": {
+            "iban": "FR76 3000 6000"
+          },
+          "expected": {
+            "ibanValid": {
+              "rule": "REGEX",
+              "value": "(?i)^false$"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "industryClassification",
+      "number": 17,
+      "name": "Classify an organization by industry (NAICS and NACE)",
+      "category": "CLASSIFICATION",
+      "table": "Company",
+      "description": "Suggests the NAICS 2022 code and the NACE Rev. 2 code of an organization from its name and description. Requires both.",
+      "prompt": "Classify this organization by industry.\nName: ${name}\nDescription: ${description}\nReturn:\n- naicsCode: the 6-digit NAICS 2022 code of its main activity.\n- naicsLabel: the official title of that NAICS code.\n- naceCode: the NACE Rev. 2 class code (format 00.00).\nLeave a code empty rather than guessing when the description is too vague.\n- industryNotes: why, with a confidence between 0 and 1 in parentheses.",
+      "inputs": [
+        {
+          "alias": "name",
+          "field": "name"
+        },
+        {
+          "alias": "description",
+          "field": "description"
+        }
+      ],
+      "outputs": [
+        "naicsCode",
+        "naicsLabel",
+        "naceCode"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "industryNotes",
+          "dataType": "osd:text",
+          "label": "Why this industry"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "industryClassification-01",
+          "description": "Online retailer",
+          "inputs": {
+            "name": "Amazon",
+            "description": "Online retailer and cloud computing provider."
+          },
+          "expected": {
+            "naicsCode": {
+              "rule": "REGEX",
+              "value": "^[0-9]{6}$"
+            },
+            "naceCode": {
+              "rule": "REGEX",
+              "value": "^[0-9]{2}\\.[0-9]{2}$"
+            }
+          }
+        },
+        {
+          "id": "industryClassification-02",
+          "description": "Car maker",
+          "inputs": {
+            "name": "Toyota Motor Corporation",
+            "description": "Manufacturer of passenger cars and trucks."
+          },
+          "expected": {
+            "naicsCode": {
+              "rule": "REGEX",
+              "value": "^3361"
+            },
+            "naceCode": {
+              "rule": "REGEX",
+              "value": "^29\\.10$"
+            }
+          }
+        },
+        {
+          "id": "industryClassification-03",
+          "description": "Commercial bank",
+          "inputs": {
+            "name": "Banque Exemple",
+            "description": "Retail and commercial bank taking deposits and granting loans."
+          },
+          "expected": {
+            "naicsCode": {
+              "rule": "REGEX",
+              "value": "^5221"
+            },
+            "naceCode": {
+              "rule": "REGEX",
+              "value": "^64\\.19$"
+            }
+          }
+        },
+        {
+          "id": "industryClassification-04",
+          "description": "Too vague: no guessing",
+          "inputs": {
+            "name": "XYZ Holding",
+            "description": "Various activities."
+          },
+          "expected": {
+            "naicsCode": {
+              "rule": "REGEX_OR_EMPTY",
+              "value": "^55111[0-9]$"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "languageDetection",
+      "number": 18,
+      "name": "Detect the language of a text",
+      "category": "CLASSIFICATION",
+      "table": "Note",
+      "description": "Detects the language of a text and gives its ISO 639-1 code and English name. Requires the text.",
+      "prompt": "Detect the language of this text:\n${text}\nReturn:\n- languageCode: the ISO 639-1 two-letter code in lower case.\n- languageName: the English name of the language.\nLeave both empty when the text has no recognizable language (only numbers or codes).",
+      "inputs": [
+        {
+          "alias": "text",
+          "field": "text"
+        }
+      ],
+      "outputs": [
+        "languageCode",
+        "languageName"
+      ],
+      "virtualOutputs": [],
+      "testCases": [
+        {
+          "id": "languageDetection-01",
+          "description": "French",
+          "inputs": {
+            "text": "Merci de livrer la commande avant vendredi."
+          },
+          "expected": {
+            "languageCode": {
+              "rule": "EXACT",
+              "value": "fr"
+            }
+          }
+        },
+        {
+          "id": "languageDetection-02",
+          "description": "German",
+          "inputs": {
+            "text": "Bitte senden Sie uns die Rechnung per E-Mail."
+          },
+          "expected": {
+            "languageCode": {
+              "rule": "EXACT",
+              "value": "de"
+            }
+          }
+        },
+        {
+          "id": "languageDetection-03",
+          "description": "Portuguese",
+          "inputs": {
+            "text": "O cliente pediu um novo orçamento."
+          },
+          "expected": {
+            "languageCode": {
+              "rule": "EXACT",
+              "value": "pt"
+            }
+          }
+        },
+        {
+          "id": "languageDetection-04",
+          "description": "No language",
+          "inputs": {
+            "text": "12345-ABC-678"
+          },
+          "expected": {
+            "languageCode": {
+              "rule": "EMPTY"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "sentimentClassification",
+      "number": 19,
+      "name": "Classify the sentiment and topic of a comment",
+      "category": "CLASSIFICATION",
+      "table": "Note",
+      "description": "Reads a customer or user comment and gives its sentiment and main topic. Requires the comment.",
+      "prompt": "Read this comment:\n${text}\nReturn:\n- sentiment: one of Positive, Neutral, Negative, Mixed.\n- topic: the main topic in a few words (for example \"Delivery delay\", \"Product quality\", \"Billing\").\n- sentimentNotes: the words that justify the sentiment, with a confidence between 0 and 1 in parentheses.",
+      "inputs": [
+        {
+          "alias": "text",
+          "field": "text"
+        }
+      ],
+      "outputs": [
+        "sentiment",
+        "topic"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "sentimentNotes",
+          "dataType": "osd:text",
+          "label": "Why"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "sentimentClassification-01",
+          "description": "Complaint about delivery",
+          "inputs": {
+            "text": "Third time my order arrives late. Very disappointed."
+          },
+          "expected": {
+            "sentiment": {
+              "rule": "EXACT",
+              "value": "Negative"
+            },
+            "topic": {
+              "rule": "REGEX",
+              "value": "(?i)deliver|late|delay"
+            }
+          }
+        },
+        {
+          "id": "sentimentClassification-02",
+          "description": "Praise",
+          "inputs": {
+            "text": "Great support, the issue was solved in ten minutes!"
+          },
+          "expected": {
+            "sentiment": {
+              "rule": "EXACT",
+              "value": "Positive"
+            }
+          }
+        },
+        {
+          "id": "sentimentClassification-03",
+          "description": "Mixed",
+          "inputs": {
+            "text": "Good product but the invoice was wrong."
+          },
+          "expected": {
+            "sentiment": {
+              "rule": "REGEX",
+              "value": "^(Mixed|Neutral)$"
+            }
+          }
+        },
+        {
+          "id": "sentimentClassification-04",
+          "description": "Neutral question",
+          "inputs": {
+            "text": "Can you send me the price list for 2027?"
+          },
+          "expected": {
+            "sentiment": {
+              "rule": "EXACT",
+              "value": "Neutral"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "keywordTagging",
+      "number": 20,
+      "name": "Suggest keywords",
+      "category": "CLASSIFICATION",
+      "table": "Product",
+      "description": "Suggests up to five keywords (tags) for search and filtering from a name and a description. Requires both.",
+      "prompt": "Suggest search keywords for this item.\nName: ${name}\nDescription: ${description}\nReturn:\n- tags: up to five keywords, lower case, separated by commas, most important first. Use only what the name and description say.",
+      "inputs": [
+        {
+          "alias": "name",
+          "field": "name"
+        },
+        {
+          "alias": "description",
+          "field": "rawDescription"
+        }
+      ],
+      "outputs": [
+        "tags"
+      ],
+      "virtualOutputs": [],
+      "testCases": [
+        {
+          "id": "keywordTagging-01",
+          "description": "Power tool",
+          "inputs": {
+            "name": "Cordless Drill 18V",
+            "description": "18v li-ion, 2 batt incl, 13mm chuck, LED light"
+          },
+          "expected": {
+            "tags": {
+              "rule": "REGEX",
+              "value": "(?i)drill"
+            }
+          }
+        },
+        {
+          "id": "keywordTagging-02",
+          "description": "Drinkware",
+          "inputs": {
+            "name": "Stainless Steel Water Bottle 750 ml",
+            "description": "double wall vacuum insulated, BPA free lid"
+          },
+          "expected": {
+            "tags": {
+              "rule": "REGEX",
+              "value": "(?i)bottle"
+            }
+          }
+        },
+        {
+          "id": "keywordTagging-03",
+          "description": "Service",
+          "inputs": {
+            "name": "On-site IT support",
+            "description": "technician visit, hardware repair, same-day"
+          },
+          "expected": {
+            "tags": {
+              "rule": "REGEX",
+              "value": "(?i)support|repair"
+            }
+          }
+        },
+        {
+          "id": "keywordTagging-04",
+          "description": "At most five",
+          "inputs": {
+            "name": "Organic Green Tea",
+            "description": "sencha, 50 bags, EU organic"
+          },
+          "expected": {
+            "tags": {
+              "rule": "REGEX",
+              "value": "^[^,]*(,[^,]*){0,4}$",
+              "why": "Gives five keywords at most"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "shortSummary",
+      "number": 21,
+      "name": "Summarize a text",
+      "category": "GENERATION",
+      "table": "Note",
+      "description": "Writes a summary of a long text in at most 30 words. Requires the text.",
+      "prompt": "Summarize this text in at most 30 words, in English, keeping names, numbers and dates:\n${text}\nReturn:\n- summary: the summary, one or two sentences, with nothing that is not in the text.",
+      "inputs": [
+        {
+          "alias": "text",
+          "field": "text"
+        }
+      ],
+      "outputs": [
+        "summary"
+      ],
+      "virtualOutputs": [],
+      "testCases": [
+        {
+          "id": "shortSummary-01",
+          "description": "Delivery note",
+          "inputs": {
+            "text": "Hello, the 40 pallets ordered on 2 May (order 4512) will arrive on 9 May instead of 5 May because of a strike at the port of Antwerp. Sorry for the delay."
+          },
+          "expected": {
+            "summary": {
+              "rule": "REGEX",
+              "value": "(?i)9 may|may 9",
+              "why": "Keeps the new delivery date"
+            }
+          }
+        },
+        {
+          "id": "shortSummary-02",
+          "description": "Contract change",
+          "inputs": {
+            "text": "As agreed in our call, the service fee goes from 1,200 to 1,350 EUR per month from 1 January, all other terms unchanged."
+          },
+          "expected": {
+            "summary": {
+              "rule": "CONTAINS",
+              "value": "1,350",
+              "why": "Keeps the new amount"
+            }
+          }
+        },
+        {
+          "id": "shortSummary-03",
+          "description": "Short enough",
+          "inputs": {
+            "text": "The supplier confirmed it can now ship to Canada and Mexico, with a lead time of three weeks and free shipping above 5,000 USD."
+          },
+          "expected": {
+            "summary": {
+              "rule": "REGEX",
+              "value": "^(\\S+\\s+){0,34}\\S*$",
+              "why": "Stays short"
+            }
+          }
+        },
+        {
+          "id": "shortSummary-04",
+          "description": "Keeps names",
+          "inputs": {
+            "text": "Anna Schmidt replaces Paul Martin as account manager for all orders from Bavaria starting next week."
+          },
+          "expected": {
+            "summary": {
+              "rule": "CONTAINS",
+              "value": "Anna Schmidt"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "titleGeneration",
+      "number": 22,
+      "name": "Write a short title",
+      "category": "GENERATION",
+      "table": "Product",
+      "description": "Writes a short, clear title (at most 60 characters) for an item from its description, for lists and search results. Requires the description.",
+      "prompt": "Write a short title for this item: ${description}\nReturn:\n- shortTitle: at most 60 characters, what the item is first, then its most distinctive characteristic. No marketing words, no final period.",
+      "inputs": [
+        {
+          "alias": "description",
+          "field": "rawDescription"
+        }
+      ],
+      "outputs": [
+        "shortTitle"
+      ],
+      "virtualOutputs": [],
+      "testCases": [
+        {
+          "id": "titleGeneration-01",
+          "description": "Drill",
+          "inputs": {
+            "description": "18v li-ion cordless drill driver, 2 batt incl, 13mm chuck"
+          },
+          "expected": {
+            "shortTitle": {
+              "rule": "REGEX",
+              "value": "(?i)^.{0,60}$",
+              "why": "Stays within 60 characters"
+            }
+          }
+        },
+        {
+          "id": "titleGeneration-02",
+          "description": "Keeps the key figure",
+          "inputs": {
+            "description": "stainless steel water bottle 750 ml double wall"
+          },
+          "expected": {
+            "shortTitle": {
+              "rule": "CONTAINS",
+              "value": "750"
+            }
+          }
+        },
+        {
+          "id": "titleGeneration-03",
+          "description": "Service",
+          "inputs": {
+            "description": "yearly maintenance contract for industrial boilers, 2 visits"
+          },
+          "expected": {
+            "shortTitle": {
+              "rule": "REGEX",
+              "value": "(?i)maintenance"
+            }
+          }
+        },
+        {
+          "id": "titleGeneration-04",
+          "description": "No final period",
+          "inputs": {
+            "description": "organic sencha green tea, 50 individually wrapped bags"
+          },
+          "expected": {
+            "shortTitle": {
+              "rule": "REGEX",
+              "value": "[^.]$"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "attributeExtraction",
+      "number": 23,
+      "name": "Extract product attributes",
+      "category": "EXTRACTION",
+      "table": "Product",
+      "description": "Reads a free-text description and fills in the color, the material and the dimensions. Requires the description.",
+      "prompt": "Extract attributes from this description: ${description}\nReturn:\n- color: the main color in English, else empty.\n- material: the materials the text names, in English, separated by commas, the most visible first (for example \"mesh, aluminium\"); empty only when no material is named.\n- dimensions: the dimensions or capacity as written (for example \"40 x 30 x 10 cm\" or \"750 ml\"), else empty.\nUse only what the text says; never guess.",
+      "inputs": [
+        {
+          "alias": "description",
+          "field": "rawDescription"
+        }
+      ],
+      "outputs": [
+        "color",
+        "material",
+        "dimensions"
+      ],
+      "virtualOutputs": [],
+      "testCases": [
+        {
+          "id": "attributeExtraction-01",
+          "description": "Bottle",
+          "inputs": {
+            "description": "Stainless steel water bottle, matte black, 750 ml"
+          },
+          "expected": {
+            "color": {
+              "rule": "REGEX",
+              "value": "(?i)black"
+            },
+            "material": {
+              "rule": "REGEX",
+              "value": "(?i)stainless steel"
+            },
+            "dimensions": {
+              "rule": "CONTAINS",
+              "value": "750"
+            }
+          }
+        },
+        {
+          "id": "attributeExtraction-02",
+          "description": "Chair",
+          "inputs": {
+            "description": "Office chair, grey mesh back, aluminium base, seat 50 x 48 cm"
+          },
+          "expected": {
+            "material": {
+              "rule": "REGEX",
+              "value": "(?i)mesh|aluminium|aluminum"
+            },
+            "dimensions": {
+              "rule": "CONTAINS",
+              "value": "50"
+            }
+          }
+        },
+        {
+          "id": "attributeExtraction-03",
+          "description": "Other language",
+          "inputs": {
+            "description": "Sac en cuir rouge, 30 x 20 cm"
+          },
+          "expected": {
+            "color": {
+              "rule": "REGEX",
+              "value": "(?i)red"
+            },
+            "material": {
+              "rule": "REGEX",
+              "value": "(?i)leather"
+            }
+          }
+        },
+        {
+          "id": "attributeExtraction-04",
+          "description": "Nothing to extract",
+          "inputs": {
+            "description": "Gift card, any amount"
+          },
+          "expected": {
+            "color": {
+              "rule": "EMPTY"
+            },
+            "material": {
+              "rule": "EMPTY"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "contactExtraction",
+      "number": 24,
+      "name": "Extract contact details from a text",
+      "category": "EXTRACTION",
+      "table": "Note",
+      "description": "Reads a text such as an email signature and fills in the person name, email, phone and organization. Requires the text.",
+      "prompt": "Extract the contact details from this text:\n${text}\nReturn:\n- contactName: the person's full name.\n- contactEmail: the email address, in lower case.\n- contactPhone: the phone number in E.164 when the country is clear, else as written.\n- contactOrganization: the organization name.\nLeave a value empty when it is not in the text.",
+      "inputs": [
+        {
+          "alias": "text",
+          "field": "text"
+        }
+      ],
+      "outputs": [
+        "contactName",
+        "contactEmail",
+        "contactPhone",
+        "contactOrganization"
+      ],
+      "virtualOutputs": [],
+      "testCases": [
+        {
+          "id": "contactExtraction-01",
+          "description": "Email signature",
+          "inputs": {
+            "text": "Best regards,\nJulia Novak\nProcurement Lead | Alpine Foods AG\n+41 44 123 45 67 | J.Novak@AlpineFoods.ch"
+          },
+          "expected": {
+            "contactName": {
+              "rule": "NORMALIZED",
+              "value": "Julia Novak"
+            },
+            "contactEmail": {
+              "rule": "EXACT",
+              "value": "j.novak@alpinefoods.ch"
+            },
+            "contactOrganization": {
+              "rule": "REGEX",
+              "value": "(?i)alpine foods"
+            }
+          }
+        },
+        {
+          "id": "contactExtraction-02",
+          "description": "One line",
+          "inputs": {
+            "text": "Call Tom Becker at Becker Logistics, 212-555-0187"
+          },
+          "expected": {
+            "contactName": {
+              "rule": "NORMALIZED",
+              "value": "Tom Becker"
+            },
+            "contactPhone": {
+              "rule": "REGEX",
+              "value": "5550187"
+            }
+          }
+        },
+        {
+          "id": "contactExtraction-03",
+          "description": "No email in the text",
+          "inputs": {
+            "text": "Meeting with Sara Lind from Nordic Paper next Tuesday."
+          },
+          "expected": {
+            "contactEmail": {
+              "rule": "EMPTY",
+              "why": "Leaves the email empty"
+            }
+          }
+        },
+        {
+          "id": "contactExtraction-04",
+          "description": "Organization only",
+          "inputs": {
+            "text": "Invoice from Globex Corporation, Springfield."
+          },
+          "expected": {
+            "contactOrganization": {
+              "rule": "REGEX",
+              "value": "(?i)globex"
+            },
+            "contactName": {
+              "rule": "EMPTY"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "addressParsing",
+      "number": 25,
+      "name": "Split an address written on one line",
+      "category": "EXTRACTION",
+      "table": "Company",
+      "description": "Splits an address written on one line into street, postal code, city and country. Requires the address line.",
+      "prompt": "Split this address: ${addressLine}\nReturn:\n- street: number and street (and building or unit if present).\n- postalCode: the postal code.\n- city: the city.\n- addressCountry: the ISO 3166 two-letter code of the country.\nLeave a value empty when it is not in the address.",
+      "inputs": [
+        {
+          "alias": "addressLine",
+          "field": "addressLine"
+        }
+      ],
+      "outputs": [
+        "street",
+        "postalCode",
+        "city",
+        "addressCountry"
+      ],
+      "virtualOutputs": [],
+      "testCases": [
+        {
+          "id": "addressParsing-01",
+          "description": "US address",
+          "inputs": {
+            "addressLine": "1600 Amphitheatre Pkwy, Mountain View, CA 94043, USA"
+          },
+          "expected": {
+            "postalCode": {
+              "rule": "EXACT",
+              "value": "94043"
+            },
+            "city": {
+              "rule": "NORMALIZED",
+              "value": "Mountain View"
+            },
+            "addressCountry": {
+              "rule": "EXACT",
+              "value": "US"
+            }
+          }
+        },
+        {
+          "id": "addressParsing-02",
+          "description": "French address",
+          "inputs": {
+            "addressLine": "12 rue de Rivoli 75004 Paris"
+          },
+          "expected": {
+            "postalCode": {
+              "rule": "EXACT",
+              "value": "75004"
+            },
+            "city": {
+              "rule": "NORMALIZED",
+              "value": "Paris"
+            },
+            "addressCountry": {
+              "rule": "EXACT",
+              "value": "FR"
+            }
+          }
+        },
+        {
+          "id": "addressParsing-03",
+          "description": "German address",
+          "inputs": {
+            "addressLine": "Hauptstraße 5, 10115 Berlin, Deutschland"
+          },
+          "expected": {
+            "street": {
+              "rule": "REGEX",
+              "value": "(?i)hauptstra"
+            },
+            "postalCode": {
+              "rule": "EXACT",
+              "value": "10115"
+            }
+          }
+        },
+        {
+          "id": "addressParsing-04",
+          "description": "No postal code",
+          "inputs": {
+            "addressLine": "Calle Mayor 3, Madrid"
+          },
+          "expected": {
+            "postalCode": {
+              "rule": "EMPTY"
+            },
+            "city": {
+              "rule": "NORMALIZED",
+              "value": "Madrid"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "spellingCorrection",
+      "number": 26,
+      "name": "Correct spelling and capitalization",
+      "category": "QUALITY",
+      "table": "Note",
+      "description": "Corrects the spelling, capitalization and punctuation of a text without changing its meaning or language. Requires the text.",
+      "prompt": "Correct the spelling, capitalization and punctuation of this text. Keep its language, its meaning, names, numbers and codes:\n${text}\nReturn:\n- correctedText: the corrected text.\n- correctionNotes: the kind of changes made, with a confidence between 0 and 1 in parentheses.",
+      "inputs": [
+        {
+          "alias": "text",
+          "field": "text"
+        }
+      ],
+      "outputs": [
+        "correctedText"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "correctionNotes",
+          "dataType": "osd:text",
+          "label": "Corrections"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "spellingCorrection-01",
+          "description": "Typos",
+          "inputs": {
+            "text": "the shipment was recieved yesterday and is complet"
+          },
+          "expected": {
+            "correctedText": {
+              "rule": "REGEX",
+              "value": "(?i)received.*complete"
+            }
+          }
+        },
+        {
+          "id": "spellingCorrection-02",
+          "description": "Keeps the language",
+          "inputs": {
+            "text": "merci pour votre comande"
+          },
+          "expected": {
+            "correctedText": {
+              "rule": "REGEX",
+              "value": "(?i)commande"
+            }
+          }
+        },
+        {
+          "id": "spellingCorrection-03",
+          "description": "Keeps codes",
+          "inputs": {
+            "text": "order 4512-AB was shiped"
+          },
+          "expected": {
+            "correctedText": {
+              "rule": "CONTAINS",
+              "value": "4512-AB"
+            }
+          }
+        },
+        {
+          "id": "spellingCorrection-04",
+          "description": "Capitalization",
+          "inputs": {
+            "text": "MEETING IN PARIS ON MONDAY"
+          },
+          "expected": {
+            "correctedText": {
+              "rule": "REGEX",
+              "value": "Paris"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "code": "personalDataDetection",
+      "number": 27,
+      "name": "Find personal data in a text",
+      "category": "QUALITY",
+      "table": "Note",
+      "description": "Tells whether a text contains personal data (names, contact details, identifiers, health or financial data) and which kinds. Requires the text.",
+      "prompt": "Does this text contain personal data about an identifiable person?\n${text}\nReturn:\n- containsPersonalData: true or false.\n- personalDataTypes: the kinds found, separated by commas (name, email, phone, address, national ID, bank account, health, date of birth), else empty.\n- privacyNotes: the passages concerned, partly masked (j***@mail.com), with a confidence between 0 and 1 in parentheses.",
+      "inputs": [
+        {
+          "alias": "text",
+          "field": "text"
+        }
+      ],
+      "outputs": [
+        "containsPersonalData",
+        "personalDataTypes"
+      ],
+      "virtualOutputs": [
+        {
+          "id": "privacyNotes",
+          "dataType": "osd:text",
+          "label": "Passages found"
+        }
+      ],
+      "testCases": [
+        {
+          "id": "personalDataDetection-01",
+          "description": "Email and phone",
+          "inputs": {
+            "text": "Contact John at john.smith@mail.com or 0612345678."
+          },
+          "expected": {
+            "containsPersonalData": {
+              "rule": "REGEX",
+              "value": "(?i)^true$"
+            },
+            "personalDataTypes": {
+              "rule": "REGEX",
+              "value": "(?i)email"
+            }
+          }
+        },
+        {
+          "id": "personalDataDetection-02",
+          "description": "Health data",
+          "inputs": {
+            "text": "Patient Maria Lopez, born 1980-02-11, diabetic."
+          },
+          "expected": {
+            "containsPersonalData": {
+              "rule": "REGEX",
+              "value": "(?i)^true$"
+            },
+            "personalDataTypes": {
+              "rule": "REGEX",
+              "value": "(?i)health"
+            }
+          }
+        },
+        {
+          "id": "personalDataDetection-03",
+          "description": "Business data only",
+          "inputs": {
+            "text": "Order 4512: 40 pallets of paper, delivery to the Hamburg warehouse."
+          },
+          "expected": {
+            "containsPersonalData": {
+              "rule": "REGEX",
+              "value": "(?i)^false$"
+            }
+          }
+        },
+        {
+          "id": "personalDataDetection-04",
+          "description": "Bank account",
+          "inputs": {
+            "text": "Please pay to IBAN DE89370400440532013000 (A. Weber)."
+          },
+          "expected": {
+            "personalDataTypes": {
+              "rule": "REGEX",
+              "value": "(?i)bank"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "demo": {
+    "Company": [
+      {
+        "id": "C001",
+        "name": "Amazon",
+        "countryInput": "United States",
+        "street": "410 terry ave n",
+        "city": "seattle",
+        "postalCode": "",
+        "stateRegion": "",
+        "addressCountry": "USA",
+        "email": " Info@AMAZON.COM",
+        "phone": "(206) 266-1000",
+        "addressLine": "410 Terry Ave N, Seattle, WA 98109, USA",
+        "taxId": "98-7654321",
+        "iban": ""
+      },
+      {
+        "id": "C002",
+        "name": "siemens",
+        "countryInput": "Deutschland",
+        "street": "Werner-von-Siemens-Str. 1",
+        "city": "München",
+        "postalCode": "",
+        "stateRegion": "",
+        "addressCountry": "Germany",
+        "email": "contact@siemens.com",
+        "phone": "089 6360 0",
+        "addressLine": "Werner-von-Siemens-Str. 1, 80333 München",
+        "taxId": "DE 274 619 350",
+        "iban": "de89 3704 0044 0532 0130 00"
+      },
+      {
+        "id": "C003",
+        "name": "Toyota",
+        "countryInput": "Nihon",
+        "street": "1 Toyota-cho",
+        "city": "Toyota City",
+        "postalCode": "",
+        "stateRegion": "Aichi",
+        "addressCountry": "JP",
+        "email": "",
+        "phone": ""
+      },
+      {
+        "id": "C004",
+        "name": "nestle",
+        "countryInput": "Suisse",
+        "street": "Avenue Nestlé 55",
+        "city": "vevey",
+        "postalCode": "",
+        "stateRegion": "",
+        "addressCountry": "CH",
+        "email": "",
+        "phone": "021 924 21 11"
+      },
+      {
+        "id": "C005",
+        "name": "Google",
+        "countryInput": "U.S.",
+        "street": "1600 amphitheatre pkwy",
+        "city": "mountain view",
+        "postalCode": "",
+        "stateRegion": "",
+        "addressCountry": "us",
+        "email": "press@GOOGLE.com ",
+        "phone": "650 253 0000"
+      },
+      {
+        "id": "C006",
+        "name": "ABC Services",
+        "countryInput": "",
+        "street": "Main Street",
+        "city": "Springfield",
+        "postalCode": "",
+        "stateRegion": "",
+        "addressCountry": "US",
+        "email": "abc.services@gmial.com",
+        "phone": "555 0100"
+      }
+    ],
+    "Product": [
+      {
+        "id": "P001",
+        "name": "Cordless Drill 18V",
+        "brand": "Ridgeway Tools",
+        "rawDescription": "18v li-ion, 2 batt incl, 13mm chuck, 2 speed, LED light, case",
+        "targetLocale": "fr-FR",
+        "currencyInput": "€",
+        "measurementInput": "1.6 kg"
+      },
+      {
+        "id": "P002",
+        "name": "Stainless Steel Water Bottle 750 ml",
+        "brand": "Alpine Flow",
+        "rawDescription": "double wall vacuum insul, cold 24h hot 12h, BPA free lid",
+        "targetLocale": "de-DE",
+        "currencyInput": "US dollars",
+        "measurementInput": "26 oz"
+      },
+      {
+        "id": "P003",
+        "name": "Organic Green Tea 50 bags",
+        "brand": "Leaf & Co",
+        "rawDescription": "sencha, organic cert EU, individually wrapped",
+        "targetLocale": "ja-JP"
+      },
+      {
+        "id": "P004",
+        "name": "Ergonomic Office Chair",
+        "brand": "SitWell",
+        "rawDescription": "mesh back, adj lumbar, 4D armrests, max 150kg",
+        "targetLocale": "es-ES"
+      },
+      {
+        "id": "P005",
+        "name": "USB-C Charger 65W",
+        "brand": "VoltPeak",
+        "rawDescription": "GaN, 2x USB-C 1x USB-A, foldable plug",
+        "targetLocale": "it-IT"
+      }
+    ],
+    "Person": [
+      {
+        "id": "P01",
+        "fullName": "DOE, JOHN",
+        "jobTitleInput": "Sr. SW Eng.",
+        "birthDateInput": "12 March 1985"
+      },
+      {
+        "id": "P02",
+        "fullName": "dr. maria de la cruz",
+        "jobTitleInput": "Directeur des achats",
+        "birthDateInput": "3 juillet 1990"
+      },
+      {
+        "id": "P03",
+        "fullName": "sean o'connor",
+        "jobTitleInput": "regional sales mgr",
+        "birthDateInput": "Jan 5, 2001"
+      }
+    ],
+    "Note": [
+      {
+        "id": "N01",
+        "text": "Third time my order arrives late. Very disapointed, please call me back: anna.weber@example.com"
+      },
+      {
+        "id": "N02",
+        "text": "Best regards,\nJulia Novak\nProcurement Lead | Alpine Foods AG\n+41 44 123 45 67 | J.Novak@AlpineFoods.ch"
+      },
+      {
+        "id": "N03",
+        "text": "Bonjour, les 40 palettes de la commande 4512 arriveront le 9 mai au lieu du 5 mai à cause d'une grève au port d'Anvers."
+      }
+    ]
+  },
+  "retired": [
+    "contactStandardization",
+    "productDescription",
+    "companyEnrichment"
+  ],
+  "renamed": {
+    "productDescription": "businessDescription",
+    "companyEnrichment": "organizationEnrichment"
+  }
+}

@@ -1,0 +1,229 @@
+{
+ "format": "ebx-form-layout/1",
+ "name": "Companies (AI demo)",
+ "model": "${model}",
+ "table": "/root/Company",
+ "locales": [
+  "en-US"
+ ],
+ "tabs": [
+  {
+   "id": "company",
+   "label": {
+    "en-US": "Company",
+    "fr-FR": "Organisation"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "hero",
+        "id": "hero",
+        "title": "/name",
+        "sub": [
+         "/legalName",
+         "/city",
+         "/countryLabel"
+        ],
+        "chips": [
+         "/activitySector",
+         "/countryCode"
+        ],
+        "hideCreate": true
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "id",
+        "title": {
+         "en-US": "Identity",
+         "fr-FR": "Identité"
+        },
+        "fields": [
+         {
+          "p": "/id"
+         },
+         {
+          "p": "/name",
+          "w": "line"
+         },
+         {
+          "p": "/countryInput"
+         },
+         {
+          "p": "/legalName",
+          "w": "line"
+         },
+         {
+          "p": "/legalEntityIdentifier"
+         },
+         {
+          "p": "/activitySector"
+         },
+         {
+          "p": "/description",
+          "w": "area",
+          "wide": true
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "type": "actions",
+        "id": "ai",
+        "title": {
+         "en-US": "AI Assistant",
+         "fr-FR": "Assistant IA"
+        },
+        "hideCreate": true,
+        "items": [
+         {
+          "label": {
+           "en-US": "Open the AI Assistant",
+           "fr-FR": "Ouvrir l'assistant IA"
+          },
+          "service": "@executeAssistant",
+          "tone": "accent"
+         }
+        ]
+       },
+       {
+        "type": "panel",
+        "id": "ct",
+        "title": {
+         "en-US": "Contact",
+         "fr-FR": "Contact"
+        },
+        "fields": [
+         {
+          "p": "/email"
+         },
+         {
+          "p": "/phone"
+         }
+        ]
+       }
+      ]
+     ],
+     "ratio": "21"
+    },
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "addr",
+        "title": {
+         "en-US": "Address",
+         "fr-FR": "Adresse"
+        },
+        "fields": [
+         {
+          "p": "/addressLine",
+          "w": "line"
+         },
+         {
+          "p": "/street"
+         },
+         {
+          "p": "/city"
+         },
+         {
+          "p": "/postalCode"
+         },
+         {
+          "p": "/stateRegion"
+         },
+         {
+          "p": "/addressCountry"
+         },
+         {
+          "p": "/countryCode"
+         },
+         {
+          "p": "/countryLabel"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "type": "panel",
+        "id": "fin",
+        "title": {
+         "en-US": "Tax, bank and industry",
+         "fr-FR": "Fiscalité, banque et secteur"
+        },
+        "fields": [
+         {
+          "p": "/taxId"
+         },
+         {
+          "p": "/taxIdNormalized"
+         },
+         {
+          "p": "/taxIdValid"
+         },
+         {
+          "p": "/iban"
+         },
+         {
+          "p": "/ibanNormalized"
+         },
+         {
+          "p": "/ibanValid"
+         },
+         {
+          "p": "/naicsCode"
+         },
+         {
+          "p": "/naicsLabel"
+         },
+         {
+          "p": "/naceCode"
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "label": {
+    "en-US": "History",
+    "fr-FR": "Historique"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "recordInfo",
+        "id": "info",
+        "style": "grid",
+        "relative": true,
+        "hideCreate": true
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "x-revision": 7
+}

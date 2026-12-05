@@ -1,0 +1,172 @@
+{
+ "format": "ebx-form-layout/1",
+ "name": "Used on tables",
+ "model": "${model}",
+ "table": "/root/Binding",
+ "locales": [
+  "en-US"
+ ],
+ "tabs": [
+  {
+   "id": "binding",
+   "label": {
+    "en-US": "Use on a table",
+    "fr-FR": "Utiliser sur une table"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "target",
+        "title": {
+         "en-US": "Function and table",
+         "fr-FR": "Fonction et table"
+        },
+        "fields": [
+         {
+          "p": "/function"
+         },
+         {
+          "p": "/tableLabel"
+         },
+         {
+          "p": "/targetDataset"
+         },
+         {
+          "p": "/targetDataspace"
+         },
+         {
+          "p": "/status"
+         }
+        ],
+        "ro": true
+       }
+      ],
+      [
+       {
+        "type": "actions",
+        "id": "act",
+        "title": {
+         "en-US": "Next step",
+         "fr-FR": "Étape suivante"
+        },
+        "hideCreate": true,
+        "items": [
+         {
+          "label": {
+           "en-US": "Review and install",
+           "fr-FR": "Vérifier et installer"
+          },
+          "service": "ebx-ai-functions@PreviewExport",
+          "tone": "accent"
+         }
+        ]
+       },
+       {
+        "type": "panel",
+        "id": "state",
+        "title": {
+         "en-US": "Last change",
+         "fr-FR": "Dernière modification"
+        },
+        "fields": [
+         {
+          "p": "/lastActionAt"
+         },
+         {
+          "p": "/lastActionBy"
+         },
+         {
+          "p": "/lastMessage",
+          "w": "area",
+          "wide": true
+         }
+        ],
+        "ro": true
+       }
+      ]
+     ],
+     "ratio": "21"
+    },
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "cfg",
+        "title": {
+         "en-US": "Settings",
+         "fr-FR": "Réglages"
+        },
+        "fields": [
+         {
+          "p": "/llm"
+         },
+         {
+          "p": "/temperature"
+         },
+         {
+          "p": "/enabled"
+         },
+         {
+          "p": "/installedFunctionId"
+         },
+         {
+          "p": "/modelKind"
+         },
+         {
+          "p": "/tablePath",
+          "w": "line"
+         },
+         {
+          "p": "/fieldMapping",
+          "w": "area",
+          "wide": true
+         },
+         {
+          "p": "/dataModel",
+          "w": "line"
+         }
+        ],
+        "note": {
+         "en-US": "Fields: which field of the table each input and output of the function uses. Review and install shows them in plain words.",
+         "fr-FR": "Champs : le champ de la table utilisé par chaque entrée et sortie de la fonction. « Vérifier et installer » les présente en clair."
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "label": {
+    "en-US": "History",
+    "fr-FR": "Historique"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "recordInfo",
+        "id": "info",
+        "style": "grid",
+        "relative": true,
+        "hideCreate": true
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "x-revision": 7
+}

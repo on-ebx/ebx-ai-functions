@@ -1,0 +1,180 @@
+{
+ "format": "ebx-form-layout/1",
+ "name": "Test runs",
+ "model": "${model}",
+ "table": "/root/EvaluationRun",
+ "locales": [
+  "en-US"
+ ],
+ "tabs": [
+  {
+   "id": "run",
+   "label": {
+    "en-US": "Test run",
+    "fr-FR": "Exécution de tests"
+   },
+   "count": [
+    "/results"
+   ],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "hero",
+        "id": "hero",
+        "title": "/function",
+        "sub": [
+         "/model",
+         "/startedAt",
+         "/startedBy"
+        ],
+        "chips": [
+         "/status"
+        ],
+        "hideCreate": true
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "score",
+        "title": {
+         "en-US": "Result",
+         "fr-FR": "Résultat"
+        },
+        "fields": [
+         {
+          "p": "/cases"
+         },
+         {
+          "p": "/passed"
+         },
+         {
+          "p": "/passRate"
+         },
+         {
+          "p": "/avgLatencyMs"
+         },
+         {
+          "p": "/totalTokens"
+         }
+        ],
+        "ro": true
+       }
+      ],
+      [
+       {
+        "type": "chart",
+        "id": "pass",
+        "title": {
+         "en-US": "Tests passed",
+         "fr-FR": "Tests réussis"
+        },
+        "a": "/results",
+        "by": "/passed",
+        "measure": {
+         "fn": "count"
+        },
+        "shape": "donut",
+        "hideCreate": true
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "grid",
+        "id": "rg",
+        "title": {
+         "en-US": "Results by test",
+         "fr-FR": "Résultats par test"
+        },
+        "a": "/results",
+        "style": "native"
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "meta",
+        "title": {
+         "en-US": "Run",
+         "fr-FR": "Exécution"
+        },
+        "fields": [
+         {
+          "p": "/id"
+         },
+         {
+          "p": "/function"
+         },
+         {
+          "p": "/model"
+         },
+         {
+          "p": "/temperature"
+         },
+         {
+          "p": "/startedAt"
+         },
+         {
+          "p": "/finishedAt"
+         },
+         {
+          "p": "/startedBy"
+         },
+         {
+          "p": "/message",
+          "w": "area",
+          "wide": true
+         }
+        ],
+        "ro": true
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "label": {
+    "en-US": "History",
+    "fr-FR": "Historique"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "recordInfo",
+        "id": "info",
+        "style": "grid",
+        "relative": true,
+        "hideCreate": true
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "x-revision": 7
+}

@@ -1,0 +1,13 @@
+# build outputs
+**/target/
+dist/
+ebx-ai-functions/dist/
+ebx-ai-functions/src/main/webapp/WEB-INF/lib/*.jar
+*.class
+# IDE / OS
+.settings/
+.project
+.classpath
+.DS_Store
+__pycache__/
+*.log

@@ -1,0 +1,125 @@
+{
+ "format": "ebx-form-layout/1",
+ "name": "Test results",
+ "model": "${model}",
+ "table": "/root/EvaluationResult",
+ "locales": [
+  "en-US"
+ ],
+ "tabs": [
+  {
+   "id": "result",
+   "label": {
+    "en-US": "Result",
+    "fr-FR": "Résultat"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "r",
+        "title": {
+         "en-US": "Result",
+         "fr-FR": "Résultat"
+        },
+        "fields": [
+         {
+          "p": "/run"
+         },
+         {
+          "p": "/testCase"
+         },
+         {
+          "p": "/passed"
+         },
+         {
+          "p": "/score"
+         },
+         {
+          "p": "/latencyMs"
+         }
+        ],
+        "ro": true
+       }
+      ],
+      [
+       {
+        "type": "panel",
+        "id": "c",
+        "title": {
+         "en-US": "Checks",
+         "fr-FR": "Vérifications"
+        },
+        "fields": [
+         {
+          "p": "/checks",
+          "w": "area",
+          "wide": true
+         }
+        ],
+        "ro": true
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "a",
+        "title": {
+         "en-US": "Answer of the AI",
+         "fr-FR": "Réponse de l'IA"
+        },
+        "fields": [
+         {
+          "p": "/actual",
+          "w": "area",
+          "wide": true
+         },
+         {
+          "p": "/error",
+          "w": "area",
+          "wide": true
+         }
+        ],
+        "ro": true
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "label": {
+    "en-US": "History",
+    "fr-FR": "Historique"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "recordInfo",
+        "id": "info",
+        "style": "grid",
+        "relative": true,
+        "hideCreate": true
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "x-revision": 7
+}

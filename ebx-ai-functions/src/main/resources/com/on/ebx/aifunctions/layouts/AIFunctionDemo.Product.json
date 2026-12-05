@@ -1,0 +1,224 @@
+{
+ "format": "ebx-form-layout/1",
+ "name": "Products (AI demo)",
+ "model": "${model}",
+ "table": "/root/Product",
+ "locales": [
+  "en-US"
+ ],
+ "tabs": [
+  {
+   "id": "product",
+   "label": {
+    "en-US": "Product",
+    "fr-FR": "Article"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "hero",
+        "id": "hero",
+        "title": "/name",
+        "sub": [
+         "/brand",
+         "/targetLocale"
+        ],
+        "chips": [
+         "/gs1BrickLabel",
+         "/unspscLabel"
+        ],
+        "hideCreate": true
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "p",
+        "title": {
+         "en-US": "Product",
+         "fr-FR": "Article"
+        },
+        "fields": [
+         {
+          "p": "/id"
+         },
+         {
+          "p": "/name",
+          "w": "line"
+         },
+         {
+          "p": "/brand"
+         },
+         {
+          "p": "/targetLocale"
+         },
+         {
+          "p": "/rawDescription",
+          "w": "area",
+          "wide": true
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "type": "actions",
+        "id": "ai",
+        "title": {
+         "en-US": "AI Assistant",
+         "fr-FR": "Assistant IA"
+        },
+        "hideCreate": true,
+        "items": [
+         {
+          "label": {
+           "en-US": "Open the AI Assistant",
+           "fr-FR": "Ouvrir l'assistant IA"
+          },
+          "service": "@executeAssistant",
+          "tone": "accent"
+         }
+        ]
+       }
+      ]
+     ],
+     "ratio": "21"
+    },
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "txt",
+        "title": {
+         "en-US": "Descriptions",
+         "fr-FR": "Descriptions"
+        },
+        "fields": [
+         {
+          "p": "/marketingDescription",
+          "w": "area",
+          "wide": true
+         },
+         {
+          "p": "/translatedDescription",
+          "w": "area",
+          "wide": true
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "cls",
+        "title": {
+         "en-US": "Classification",
+         "fr-FR": "Classification"
+        },
+        "fields": [
+         {
+          "p": "/gs1BrickCode"
+         },
+         {
+          "p": "/gs1BrickLabel",
+          "w": "line"
+         },
+         {
+          "p": "/unspscCode"
+         },
+         {
+          "p": "/unspscLabel",
+          "w": "line"
+         },
+         {
+          "p": "/tags"
+         },
+         {
+          "p": "/shortTitle"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "type": "panel",
+        "id": "attr",
+        "title": {
+         "en-US": "Attributes",
+         "fr-FR": "Attributs"
+        },
+        "fields": [
+         {
+          "p": "/color"
+         },
+         {
+          "p": "/material"
+         },
+         {
+          "p": "/dimensions"
+         },
+         {
+          "p": "/currencyInput"
+         },
+         {
+          "p": "/currencyCode"
+         },
+         {
+          "p": "/measurementInput"
+         },
+         {
+          "p": "/measureValue"
+         },
+         {
+          "p": "/measureUnit"
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "label": {
+    "en-US": "History",
+    "fr-FR": "Historique"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "recordInfo",
+        "id": "info",
+        "style": "grid",
+        "relative": true,
+        "hideCreate": true
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "x-revision": 7
+}

@@ -1,0 +1,164 @@
+{
+ "format": "ebx-form-layout/1",
+ "name": "Test cases",
+ "model": "${model}",
+ "table": "/root/TestCase",
+ "locales": [
+  "en-US"
+ ],
+ "tabs": [
+  {
+   "id": "case",
+   "label": {
+    "en-US": "Test case",
+    "fr-FR": "Cas de test"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "hero",
+        "id": "hero",
+        "title": "/description",
+        "sub": [
+         "/function",
+         "/id"
+        ],
+        "chips": [
+         "/enabled"
+        ],
+        "hideCreate": true
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "in",
+        "title": {
+         "en-US": "Example values (JSON)",
+         "fr-FR": "Valeurs d'exemple (JSON)"
+        },
+        "fields": [
+         {
+          "p": "/inputs",
+          "w": "area",
+          "wide": true
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "type": "panel",
+        "id": "exp",
+        "title": {
+         "en-US": "Expected answer (JSON)",
+         "fr-FR": "Réponse attendue (JSON)"
+        },
+        "fields": [
+         {
+          "p": "/expected",
+          "w": "area",
+          "wide": true
+         }
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "id",
+        "title": {
+         "en-US": "Test",
+         "fr-FR": "Tester"
+        },
+        "fields": [
+         {
+          "p": "/id"
+         },
+         {
+          "p": "/function"
+         },
+         {
+          "p": "/description",
+          "w": "line"
+         },
+         {
+          "p": "/enabled"
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "results",
+   "label": {
+    "en-US": "Results",
+    "fr-FR": "Résultats"
+   },
+   "count": [
+    "/results"
+   ],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "grid",
+        "id": "rg",
+        "title": {
+         "en-US": "Results of this test",
+         "fr-FR": "Résultats de ce test"
+        },
+        "a": "/results",
+        "style": "native"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "label": {
+    "en-US": "History",
+    "fr-FR": "Historique"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "recordInfo",
+        "id": "info",
+        "style": "grid",
+        "relative": true,
+        "hideCreate": true
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "x-revision": 7
+}

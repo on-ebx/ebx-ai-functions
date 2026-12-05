@@ -1,0 +1,168 @@
+{
+ "format": "ebx-form-layout/1",
+ "name": "Persons (AI demo)",
+ "model": "${model}",
+ "table": "/root/Person",
+ "locales": [
+  "en-US"
+ ],
+ "tabs": [
+  {
+   "id": "person",
+   "label": {
+    "en-US": "Person",
+    "fr-FR": "Personne"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "hero",
+        "id": "hero",
+        "title": "/fullName",
+        "sub": [
+         "/jobTitle",
+         "/jobFunction"
+        ],
+        "chips": [
+         "/seniority"
+        ],
+        "hideCreate": true
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "as",
+        "title": {
+         "en-US": "As entered",
+         "fr-FR": "Telle que saisie"
+        },
+        "fields": [
+         {
+          "p": "/id"
+         },
+         {
+          "p": "/fullName",
+          "w": "line"
+         },
+         {
+          "p": "/jobTitleInput"
+         },
+         {
+          "p": "/birthDateInput"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "type": "actions",
+        "id": "ai",
+        "title": {
+         "en-US": "AI Assistant",
+         "fr-FR": "Assistant IA"
+        },
+        "hideCreate": true,
+        "items": [
+         {
+          "label": {
+           "en-US": "Open the AI Assistant",
+           "fr-FR": "Ouvrir l'assistant IA"
+          },
+          "service": "@executeAssistant",
+          "tone": "accent"
+         }
+        ]
+       }
+      ]
+     ],
+     "ratio": "21"
+    },
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "n",
+        "title": {
+         "en-US": "Name",
+         "fr-FR": "Nom"
+        },
+        "fields": [
+         {
+          "p": "/title"
+         },
+         {
+          "p": "/firstName"
+         },
+         {
+          "p": "/lastName"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "type": "panel",
+        "id": "j",
+        "title": {
+         "en-US": "Job and date",
+         "fr-FR": "Poste et date"
+        },
+        "fields": [
+         {
+          "p": "/jobTitle"
+         },
+         {
+          "p": "/jobFunction"
+         },
+         {
+          "p": "/seniority"
+         },
+         {
+          "p": "/isoDate"
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "label": {
+    "en-US": "History",
+    "fr-FR": "Historique"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "recordInfo",
+        "id": "info",
+        "style": "grid",
+        "relative": true,
+        "hideCreate": true
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "x-revision": 7
+}

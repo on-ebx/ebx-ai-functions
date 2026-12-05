@@ -1,0 +1,122 @@
+{
+ "format": "ebx-form-layout/1",
+ "name": "Inputs and outputs",
+ "model": "${model}",
+ "table": "/root/Slot",
+ "locales": [
+  "en-US"
+ ],
+ "tabs": [
+  {
+   "id": "slot",
+   "label": {
+    "en-US": "Input or output",
+    "fr-FR": "Entrée ou sortie"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "hero",
+        "id": "hero",
+        "title": "/label",
+        "sub": [
+         "/function",
+         "/alias"
+        ],
+        "chips": [
+         "/role",
+         "/dataType"
+        ],
+        "hideCreate": true
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "s",
+        "title": {
+         "en-US": "Definition",
+         "fr-FR": "Définition"
+        },
+        "fields": [
+         {
+          "p": "/function"
+         },
+         {
+          "p": "/role"
+         },
+         {
+          "p": "/label",
+          "w": "line"
+         },
+         {
+          "p": "/alias"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "type": "panel",
+        "id": "t",
+        "title": {
+         "en-US": "Details",
+         "fr-FR": "Détails"
+        },
+        "fields": [
+         {
+          "p": "/dataType"
+         },
+         {
+          "p": "/order"
+         },
+         {
+          "p": "/demoField",
+          "w": "line"
+         },
+         {
+          "p": "/slotId"
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "label": {
+    "en-US": "History",
+    "fr-FR": "Historique"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "recordInfo",
+        "id": "info",
+        "style": "grid",
+        "relative": true,
+        "hideCreate": true
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "x-revision": 7
+}

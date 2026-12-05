@@ -1,0 +1,437 @@
+{
+ "format": "ebx-form-layout/1",
+ "name": "Functions",
+ "model": "${model}",
+ "table": "/root/Function",
+ "locales": [
+  "en-US"
+ ],
+ "tabs": [
+  {
+   "id": "function",
+   "label": {
+    "en-US": "Function",
+    "fr-FR": "Fonction"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "hero",
+        "id": "hero",
+        "title": "/name",
+        "sub": [
+         "/category",
+         "/pack"
+        ],
+        "chips": [
+         "/status",
+         "/version"
+        ],
+        "hideCreate": true
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "def",
+        "title": {
+         "en-US": "What it does",
+         "fr-FR": "Ce qu'elle fait"
+        },
+        "fields": [
+         {
+          "p": "/name",
+          "w": "line"
+         },
+         {
+          "p": "/category"
+         },
+         {
+          "p": "/status"
+         },
+         {
+          "p": "/description",
+          "w": "area",
+          "wide": true
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "type": "actions",
+        "id": "act",
+        "title": {
+         "en-US": "Use this function",
+         "fr-FR": "Utiliser cette fonction"
+        },
+        "hideCreate": true,
+        "items": [
+         {
+          "label": {
+           "en-US": "Test the function",
+           "fr-FR": "Tester la fonction"
+          },
+          "service": "ebx-ai-functions@Evaluate",
+          "tone": "accent"
+         },
+         {
+          "label": {
+           "en-US": "Use on a table",
+           "fr-FR": "Utiliser sur une table"
+          },
+          "service": "ebx-ai-functions@UseOnTable",
+          "tone": "neutral"
+         }
+        ]
+       },
+       {
+        "type": "aggregates",
+        "id": "agg",
+        "title": {
+         "en-US": "At a glance",
+         "fr-FR": "En bref"
+        },
+        "a": "/evaluationRuns",
+        "hideCreate": true,
+        "items": [
+         {
+          "label": {
+           "en-US": "Test runs",
+           "fr-FR": "Exécutions de tests"
+          },
+          "fn": "count",
+          "field": "/id",
+          "format": "number"
+         },
+         {
+          "label": {
+           "en-US": "Best pass rate (%)",
+           "fr-FR": "Meilleur taux de réussite (%)"
+          },
+          "fn": "max",
+          "field": "/passRate",
+          "format": "number",
+          "decimals": 0
+         }
+        ]
+       }
+      ]
+     ],
+     "ratio": "21"
+    },
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "grid",
+        "id": "io",
+        "title": {
+         "en-US": "What it reads and fills in",
+         "fr-FR": "Ce qu'elle lit et remplit"
+        },
+        "a": "/slots",
+        "style": "cards",
+        "cardFields": [
+         "/role"
+        ],
+        "note": {
+         "en-US": "Read by the AI: must be filled in on the record. Filled in by the AI: suggestions the user reviews. Explanations: shown in the AI Assistant, never saved.",
+         "fr-FR": "Lu par l'IA : doit être rempli sur l'enregistrement. Rempli par l'IA : suggestions vérifiées par l'utilisateur. Explications : affichées dans l'assistant IA, jamais enregistrées."
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "prompt",
+        "title": {
+         "en-US": "Instructions to the AI",
+         "fr-FR": "Instructions à l'IA"
+        },
+        "fields": [
+         {
+          "p": "/prompt",
+          "w": "area",
+          "wide": true
+         }
+        ],
+        "note": {
+         "en-US": "Names in ${...} are the fields the AI reads, replaced by the values of the record.",
+         "fr-FR": "Les noms entre ${...} sont les champs lus par l'IA, remplacés par les valeurs de l'enregistrement."
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "panel",
+        "id": "tune",
+        "title": {
+         "en-US": "Settings",
+         "fr-FR": "Réglages"
+        },
+        "fields": [
+         {
+          "p": "/recommendedTemperature"
+         },
+         {
+          "p": "/locked"
+         }
+        ],
+        "note": {
+         "en-US": "Temperature empty: the AI model's default. Keep local changes: a newer library never overwrites this function.",
+         "fr-FR": "Température vide : valeur par défaut du modèle d'IA. Garder les modifications locales : une bibliothèque plus récente ne remplace jamais cette fonction."
+        }
+       }
+      ],
+      [
+       {
+        "type": "panel",
+        "id": "lib",
+        "title": {
+         "en-US": "Library",
+         "fr-FR": "Bibliothèque"
+        },
+        "fields": [
+         {
+          "p": "/number"
+         },
+         {
+          "p": "/code"
+         },
+         {
+          "p": "/pack"
+         },
+         {
+          "p": "/version"
+         },
+         {
+          "p": "/demoTable"
+         }
+        ],
+        "ro": true
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "slots",
+   "label": {
+    "en-US": "Inputs and outputs",
+    "fr-FR": "Entrées et sorties"
+   },
+   "count": [
+    "/slots"
+   ],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "grid",
+        "id": "slotgrid",
+        "title": {
+         "en-US": "What the function reads, fills in and explains",
+         "fr-FR": "Ce que la fonction lit, remplit et explique"
+        },
+        "a": "/slots",
+        "style": "native",
+        "note": {
+         "en-US": "Read by the AI: must be filled in on the record. Filled in by the AI: suggestions the user reviews. Explanations: shown in the AI Assistant, never saved.",
+         "fr-FR": "Lu par l'IA : doit être rempli sur l'enregistrement. Rempli par l'IA : suggestions vérifiées par l'utilisateur. Explications : affichées dans l'assistant IA, jamais enregistrées."
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tests",
+   "label": {
+    "en-US": "Test cases",
+    "fr-FR": "Cas de test"
+   },
+   "count": [
+    "/testCases"
+   ],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "grid",
+        "id": "tcgrid",
+        "title": {
+         "en-US": "Test cases",
+         "fr-FR": "Cas de test"
+        },
+        "a": "/testCases",
+        "style": "native",
+        "note": {
+         "en-US": "Example values and what the AI is expected to answer. Run them with Test the function.",
+         "fr-FR": "Valeurs d'exemple et réponse attendue de l'IA. Lancez-les avec « Tester la fonction »."
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "evals",
+   "label": {
+    "en-US": "Test runs",
+    "fr-FR": "Exécutions de tests"
+   },
+   "count": [
+    "/evaluationRuns"
+   ],
+   "rows": [
+    {
+     "columns": 2,
+     "blocks": [
+      [
+       {
+        "type": "chart",
+        "id": "runchart",
+        "title": {
+         "en-US": "Runs by AI model",
+         "fr-FR": "Exécutions par modèle d'IA"
+        },
+        "a": "/evaluationRuns",
+        "by": "/model",
+        "measure": {
+         "fn": "count"
+        },
+        "shape": "bars",
+        "hideCreate": true
+       }
+      ],
+      [
+       {
+        "type": "chart",
+        "id": "statchart",
+        "title": {
+         "en-US": "Runs by status",
+         "fr-FR": "Exécutions par statut"
+        },
+        "a": "/evaluationRuns",
+        "by": "/status",
+        "measure": {
+         "fn": "count"
+        },
+        "shape": "donut",
+        "hideCreate": true
+       }
+      ]
+     ]
+    },
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "grid",
+        "id": "rungrid",
+        "title": {
+         "en-US": "Test runs",
+         "fr-FR": "Exécutions de tests"
+        },
+        "a": "/evaluationRuns",
+        "style": "native"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bindings",
+   "label": {
+    "en-US": "Used on tables",
+    "fr-FR": "Utilisée sur des tables"
+   },
+   "count": [
+    "/bindings"
+   ],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "grid",
+        "id": "bgrid",
+        "title": {
+         "en-US": "Tables this function is used on",
+         "fr-FR": "Tables qui utilisent cette fonction"
+        },
+        "a": "/bindings",
+        "style": "cards",
+        "cardFields": [
+         "/status",
+         "/targetDataset",
+         "/targetDataspace"
+        ],
+        "note": {
+         "en-US": "Added by Use on a table. Open one and choose Review and install to install, update or remove it.",
+         "fr-FR": "Ajoutées par « Utiliser sur une table ». Ouvrez-en une et choisissez « Vérifier et installer » pour l'installer, la mettre à jour ou la retirer."
+        }
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "label": {
+    "en-US": "History",
+    "fr-FR": "Historique"
+   },
+   "count": [],
+   "rows": [
+    {
+     "columns": 1,
+     "blocks": [
+      [
+       {
+        "type": "recordInfo",
+        "id": "info",
+        "style": "grid",
+        "relative": true,
+        "hideCreate": true
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "x-revision": 7
+}

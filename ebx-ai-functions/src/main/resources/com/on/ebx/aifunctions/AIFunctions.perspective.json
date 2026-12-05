@@ -1,0 +1,166 @@
+{
+  "key": "AIFunctions",
+  "labelEn": "AI Functions",
+  "activated": true,
+  "allowedProfiles": [
+    "Badministrator",
+    "RSteward",
+    "RUser",
+    "RRequester"
+  ],
+  "atlasIcon": "/ebx-ai-functions/www/icons/atlas.svg",
+  "items": [
+    {
+      "type": "section",
+      "labelEn": "Functions",
+      "labelFr": "Fonctions",
+      "children": [
+        {
+          "type": "action",
+          "labelEn": "AI functions",
+          "labelFr": "Fonctions IA",
+          "iconUrl": "/ebx-ai-functions/www/icons/explorer.svg",
+          "default": true,
+          "serviceKey": "ebx-layout-designer@Explorer",
+          "explorer": "AI functions",
+          "parameters": [
+            {
+              "name": "branch",
+              "value": "${dataspace}"
+            },
+            {
+              "name": "instance",
+              "value": "AIFunctionLibrary"
+            },
+            {
+              "name": "xpath",
+              "value": "/root/Function"
+            }
+          ]
+        },
+        {
+          "type": "action",
+          "iconUrl": "/ebx-ai-functions/www/icons/functions.svg",
+          "dataspace": "${dataspace}",
+          "dataset": "AIFunctionLibrary",
+          "xpath": "/root/Function"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "labelEn": "On your tables",
+      "labelFr": "Sur vos tables",
+      "children": [
+        {
+          "type": "action",
+          "iconUrl": "/ebx-ai-functions/www/icons/tables.svg",
+          "dataspace": "${dataspace}",
+          "dataset": "AIFunctionLibrary",
+          "xpath": "/root/Binding"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "labelEn": "Testing",
+      "labelFr": "Tests",
+      "children": [
+        {
+          "type": "action",
+          "iconUrl": "/ebx-ai-functions/www/icons/runs.svg",
+          "dataspace": "${dataspace}",
+          "dataset": "AIFunctionLibrary",
+          "xpath": "/root/EvaluationRun"
+        },
+        {
+          "type": "action",
+          "iconUrl": "/ebx-ai-functions/www/icons/results.svg",
+          "dataspace": "${dataspace}",
+          "dataset": "AIFunctionLibrary",
+          "xpath": "/root/EvaluationResult"
+        },
+        {
+          "type": "action",
+          "iconUrl": "/ebx-ai-functions/www/icons/tests.svg",
+          "dataspace": "${dataspace}",
+          "dataset": "AIFunctionLibrary",
+          "xpath": "/root/TestCase"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "labelEn": "Try on demo data",
+      "labelFr": "Essayer sur des données de démonstration",
+      "children": [
+        {
+          "type": "action",
+          "iconUrl": "/ebx-ai-functions/www/icons/organizations.svg",
+          "dataspace": "${dataspace}",
+          "dataset": "AIFunctionDemo",
+          "xpath": "/root/Company"
+        },
+        {
+          "type": "action",
+          "iconUrl": "/ebx-ai-functions/www/icons/items.svg",
+          "dataspace": "${dataspace}",
+          "dataset": "AIFunctionDemo",
+          "xpath": "/root/Product"
+        },
+        {
+          "type": "action",
+          "iconUrl": "/ebx-ai-functions/www/icons/persons.svg",
+          "dataspace": "${dataspace}",
+          "dataset": "AIFunctionDemo",
+          "xpath": "/root/Person"
+        },
+        {
+          "type": "action",
+          "iconUrl": "/ebx-ai-functions/www/icons/notes.svg",
+          "dataspace": "${dataspace}",
+          "dataset": "AIFunctionDemo",
+          "xpath": "/root/Note"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "labelEn": "Settings",
+      "labelFr": "Réglages",
+      "children": [
+        {
+          "type": "action",
+          "iconUrl": "/ebx-ai-functions/www/icons/slots.svg",
+          "dataspace": "${dataspace}",
+          "dataset": "AIFunctionLibrary",
+          "xpath": "/root/Slot"
+        },
+        {
+          "type": "action",
+          "iconUrl": "/ebx-ai-functions/www/icons/settings.svg",
+          "dataspace": "${dataspace}",
+          "dataset": "AIFunctionLibrary",
+          "xpath": "/root/Settings"
+        },
+        {
+          "type": "action",
+          "labelEn": "Documentation",
+          "labelFr": "Documentation",
+          "iconUrl": "/ebx-ai-functions/www/icons/help.svg",
+          "serviceKey": "ebx-ai-functions@Documentation",
+          "parameters": [
+            {
+              "name": "branch",
+              "value": "${dataspace}"
+            },
+            {
+              "name": "instance",
+              "value": "AIFunctionLibrary"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
