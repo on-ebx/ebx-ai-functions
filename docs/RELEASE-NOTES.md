@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.1.2 (2026-12-17)
+
+- **Settings follow the AI models in service.** When the default test model in *Settings* is one OpenAI has shut down (gpt-5-mini,
+  gpt-5, gpt-5-nano), the module replaces it at start with its successor (GPT-6.1 Terra, GPT-6.2 Sol, GPT-6 Luna) and logs it.
+  Before, Settings kept showing the old name although tests already ran on the successor.
+- **The test page matches your profile.** A profile that may run tests but not add them (Business User, Requester) no longer sees
+  "Add more tests" or "write a test yourself"; *Try it with your own values* still works for every profile.
+- **The default test model is the main button again** on the test page and first in *Try it with your own values*; the other models
+  follow, fastest first. With GPT-6 Luna configured, Luna had become the main button.
+- Upgrade: replace the war. No change to the functions (pack `core` 2.2.6, 132 tests).
+
 ## 1.1.1 (2026-12-17)
 
 - **Street number in its own field.** Many tables keep the street number apart from the street (FastTrack's Companies: Number,

@@ -40,6 +40,7 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 	private Adaptation function;
 	private Integer selectedRun;
 	private String error;
+	private boolean canAdd;
 
 	@Override
 	public void setupObjectContext(final UserServiceSetupObjectContext<RecordEntitySelection> pContext, final UserServiceObjectContextBuilder pBuilder)
@@ -56,6 +57,7 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 		final Adaptation library = this.function.getContainer();
 		final Evaluator.Settings settings = new Evaluator.Settings(library);
 		final String code = this.function.getString(AIFunctionsPaths.field("code"));
+		this.canAdd = EvaluateService.canAddTests(pContext.getSession(), library);
 		pConfigurator.setTitle("Test “" + this.function.getString(AIFunctionsPaths.field("name")) + "”");
 		pConfigurator.setDetectionOfLostModificationDisabled(true);
 		pConfigurator.setContent((com.orchestranetworks.userservice.UserServicePane) (pPane, pWriter) -> this.write(pWriter, library, code, settings));
@@ -90,9 +92,13 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 		{
 			models.add("gpt-6.2-sol");
 		}
-		// fastest first
-		models.sort((a, b) -> Integer.compare(EvaluateService.speed(a), EvaluateService.speed(b)));
-		return models;
+		// the default test model first (the main button), then the others, fastest first
+		final List<String> others = new ArrayList<>(models.subList(1, models.size()));
+		others.sort((a, b) -> Integer.compare(EvaluateService.speed(a), EvaluateService.speed(b)));
+		final List<String> ordered = new ArrayList<>();
+		ordered.add(models.get(0));
+		ordered.addAll(others);
+		return ordered;
 	}
 
 	private static int speed(final String pModel)
@@ -125,7 +131,7 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 		h.append("<p class='lead'>").append(Html.esc(fn.description)).append("</p>");
 		h.append("<div class='card'><div style='display:flex;gap:24px;flex-wrap:wrap;align-items:center'>")
 			.append("<div><b>").append(cases).append(" test").append(cases == 1 ? "" : "s").append("</b> <span class='muted'>are run with example values; each answer of the AI is checked against what we expect.</span>")
-			.append(" <a href='#' onclick=\"aifOpenTry();return false\">Add more tests</a> · <a href='#' onclick=\"window.top.location.href=")
+			.append(this.canAdd ? " <a href='#' onclick=\"aifOpenTry();return false\">Add more tests</a> ·" : "").append(" <a href='#' onclick=\"window.top.location.href=")
 			.append(Html.esc(Html.js(EvaluateService.testCasesUrl(pCode)))).append(";return false\">Review the tests</a></div>")
 			.append("<div>Connection to the AI: ")
 			.append(keyReady ? Html.chip("ok", "Ready") : Html.chip("ko", "Not set up")).append("</div></div>");
@@ -357,7 +363,7 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 		}
 		else if (all)
 		{
-			h.append(Html.banner("ok", "<b>All " + EvaluateService.str(cases) + " tests passed.</b> <a href='#' onclick=\"aifOpenTry();return false\">Add more tests</a>"
+			h.append(Html.banner("ok", "<b>All " + EvaluateService.str(cases) + " tests passed.</b>" + (this.canAdd ? " <a href='#' onclick=\"aifOpenTry();return false\">Add more tests</a>" : "")
 				+ "<div class='small'>" + stats + "</div>"));
 		}
 		else
@@ -530,8 +536,8 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 	/** "Try it with your own values": a field per input and setting, an AI model, and a button. */
 	private String tryCard(final FunctionDef pFn, final Evaluator.Settings pSettings)
 	{
-		final StringBuilder h = new StringBuilder("<details class='card' id='aif_try'><summary>Try it with your own values, or add a test</summary>");
-		h.append("<p class='small muted'>Type values as they would be on a record, then ask the AI. Nothing is saved, unless you keep the answer as a new test.</p>");
+		final StringBuilder h = new StringBuilder("<details class='card' id='aif_try'><summary>").append(this.canAdd ? "Try it with your own values, or add a test" : "Try it with your own values").append("</summary>");
+		h.append("<p class='small muted'>Type values as they would be on a record, then ask the AI. Nothing is saved").append(this.canAdd ? ", unless you keep the answer as a new test." : ".").append("</p>");
 		h.append("<div class='grid2'>");
 		for (final FunctionDef.Slot s : pFn.slots)
 		{
@@ -559,7 +565,7 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 			h.append("<option value='").append(Html.esc(m)).append("'>").append(Html.esc(Labels.model(m))).append("</option>");
 		}
 		h.append("</select><button type='button' class='btn primary' id='aif_trybtn' onclick='aifTry()'>Ask the AI</button>")
-			.append("<a href='#' class='small' onclick='aifForm();return false'>or write a test yourself</a></div><div id='aif_tryres'></div></details>");
+			.append(this.canAdd ? "<a href='#' class='small' onclick='aifForm();return false'>or write a test yourself</a>" : "").append("</div><div id='aif_tryres'></div></details>");
 		return h.toString();
 	}
 

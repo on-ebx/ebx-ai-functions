@@ -59,7 +59,7 @@ Skip this step if FastTrack's `openai-license.txt` is already in the EBX home. A
 The module writes what it set up in `<EBX home>/ai-functions/ai-functions.log` (and in `ebxLog/kernel.log`), for example:
 
 ```
-INFO  [ai-functions] module 1.1.1 starting
+INFO  [ai-functions] module 1.1.2 starting
 INFO  [ai-functions] dataspace AIFunctions created
 INFO  [ai-functions] library pack core 2.2.6: 27 function(s) added, 0 upgraded, 0 retired, 0 unchanged
 INFO  [ai-functions] Layout Designer forms: 10 created, 0 updated, 0 kept

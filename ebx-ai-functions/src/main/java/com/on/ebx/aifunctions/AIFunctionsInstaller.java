@@ -66,6 +66,7 @@ public final class AIFunctionsInstaller
 			if (library != null)
 			{
 				AIFunctionsInstaller.seedLibrary(home, pSession, library, pack, pLog);
+				AIFunctionsInstaller.replaceRetiredTestModel(home, pSession, library, pLog);
 			}
 			if (demo != null)
 			{
@@ -225,6 +226,45 @@ public final class AIFunctionsInstaller
 		else
 		{
 			pLog.info("[ai-functions] labels updated (AI Functions, AI Function Library, AI Function Demo)");
+		}
+	}
+
+	/** A default test model that the provider has retired (gpt-5-mini...) is replaced in Settings by its successor. */
+	private static void replaceRetiredTestModel(final AdaptationHome pHome, final Session pSession, final Adaptation pLibrary, final LoggingCategory pLog)
+	{
+		final com.orchestranetworks.schema.Path path = com.orchestranetworks.schema.Path.parse("/root/Settings/evaluationModel");
+		final String model;
+		try
+		{
+			model = pLibrary.getString(path);
+		}
+		catch (final RuntimeException ex)
+		{
+			return;
+		}
+		if (!Labels.retired(model))
+		{
+			return;
+		}
+		final String next = Labels.current(model);
+		final ProcedureResult result = ProgrammaticService.createForSession(pSession, pHome).execute(new Procedure()
+		{
+			@Override
+			public void execute(final ProcedureContext pContext) throws Exception
+			{
+				pContext.setAllPrivileges(true);
+				final com.orchestranetworks.service.ValueContextForUpdate vc = pContext.getContext(pLibrary.getAdaptationName());
+				vc.setValue(next, path);
+				pContext.doModifyContent(pLibrary, vc);
+			}
+		});
+		if (result.hasFailed())
+		{
+			pLog.error("[ai-functions] default test model " + model + " not replaced: " + result.getExceptionFullMessage(Locale.ENGLISH));
+		}
+		else
+		{
+			pLog.info("[ai-functions] default test model " + model + " (retired) replaced by " + next + " in Settings");
 		}
 	}
 
