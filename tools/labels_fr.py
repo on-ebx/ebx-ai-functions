@@ -221,7 +221,7 @@ FR = {
     "Write": "Rédiger",
     "Written by the AI": "Rédigé par l'IA",
     # 1.1 (2026-12-08): optional inputs and outputs, settings per table
-    "Address line 1": "Ligne d'adresse 1", "Address line 2": "Ligne d'adresse 2", "Address line 3": "Ligne d'adresse 3",
+    "Street number": "Numéro de rue", "Address line 1": "Ligne d'adresse 1", "Address line 2": "Ligne d'adresse 2", "Address line 3": "Ligne d'adresse 3",
     "Country of sale": "Pays de vente", "Default value": "Valeur par défaut", "Middle name": "Deuxième prénom",
     "NACE activity": "Activité NACE", "Required": "Obligatoire", "Optional": "Facultatif", "Required or optional": "Obligatoire ou facultatif", "Setting chosen per table": "Réglage choisi par table", "Suffix": "Suffixe",
     "What it reads and fills in (on any table)": "Ce qu'elle lit et remplit (sur n'importe quelle table)",

@@ -193,6 +193,7 @@ DEMO = {
                 F("activitySector", "str:120", "Activity sector"),
                 F("countryCode", "str:2", "Country code (ISO)"),
                 F("countryLabel", "str:80", "Country"),
+                F("streetNumber", "str:20", "Street number"),
                 F("addressLine1", "str:200", "Address line 1"),
                 F("addressLine2", "str:200", "Address line 2"),
                 F("addressLine3", "str:200", "Address line 3"),
@@ -290,7 +291,7 @@ DEMO = {
 # ---------------------------------------------------------------- Layout Designer layouts (ebx-form-layout/1)
 # Written to src/main/resources/com/on/ebx/aifunctions/layouts/<Model>.<Table>.json; "${model}" is replaced at install
 # by the URN of the model (urn:ebx:module:ebx-ai-functions:/WEB-INF/ebx/schemas/<Model>.xsd).
-LAYOUT_REVISION = 8
+LAYOUT_REVISION = 9
 
 
 from labels_fr import FR
@@ -434,7 +435,7 @@ LAYOUTS = {
             row([panel("id", "Identity", ["/id", {"p": "/name", "w": "line"}, "/countryInput", {"p": "/legalName", "w": "line"}, "/legalEntityIdentifier", "/activitySector", AREA("/description")])],
                 [actions("ai", "AI Assistant", [("Open the AI Assistant", "@executeAssistant", "accent")]),
                  panel("ct", "Contact", ["/email", "/phone"])], ratio="21"),
-            row([panel("addr", "Address", [{"p": "/addressLine", "w": "line"}, "/addressLine1", "/addressLine2", "/addressLine3", "/city", "/postalCode", "/stateRegion", "/addressCountry", "/countryCode", "/countryLabel"])],
+            row([panel("addr", "Address", [{"p": "/addressLine", "w": "line"}, "/streetNumber", "/addressLine1", "/addressLine2", "/addressLine3", "/city", "/postalCode", "/stateRegion", "/addressCountry", "/countryCode", "/countryLabel"])],
                 [panel("fin", "Tax, bank and industry", ["/taxId", "/taxIdNormalized", "/taxIdValid", "/iban", "/ibanNormalized", "/ibanValid", "/naicsCode", "/naicsLabel", "/naceCode", "/naceLabel"])]),
         ]),
         info(),

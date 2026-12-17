@@ -26,6 +26,7 @@ final class AutoMapper
 		AutoMapper.syn("middlename", "middlename", "middlenames", "secondname", "middleinitial");
 		AutoMapper.syn("suffix", "suffix", "namesuffix", "generationalsuffix");
 		AutoMapper.syn("nacelabel", "nacelabel", "naceactivity", "nacedescription", "nace");
+		AutoMapper.syn("streetnumber", "streetnumber", "number", "housenumber", "streetno", "buildingnumber", "numero", "civicnumber");
 		AutoMapper.syn("city", "city", "town", "locality", "cityname");
 		AutoMapper.syn("postalcode", "postalcode", "zip", "zipcode", "postcode", "cp");
 		AutoMapper.syn("stateregion", "state", "region", "province", "stateprovince", "stateregion", "county");

@@ -8,7 +8,7 @@ Each function is generic: it reads and fills in named values, and **Use on a tab
 
 | # | Function | Reads | Fills in | Explains (not saved) | Settings | Tests |
 |---|---|---|---|---|---|---|
-| 2 | **Complete and standardize a postal address** — Completes and standardizes a postal address in the local postal format: address lines, postal code, city, state or region, country. Only the first address line is required; the other fields are used when the table has them. | addressLine1, addressLine2 (optional), addressLine3 (optional), postalCode (optional), city (optional), stateRegion (optional), country (optional) | addressLine1, addressLine2 (optional), addressLine3 (optional), postalCode, city, stateRegion (optional), addressCountry (optional) | addressNotes | — | 8 |
+| 2 | **Complete and standardize a postal address** — Completes and standardizes a postal address in the local postal format: street number, address lines, postal code, city, state or region, country. Only the first address line is required; the other fields are used when the table has them. | streetNumber (optional), addressLine1, addressLine2 (optional), addressLine3 (optional), postalCode (optional), city (optional), stateRegion (optional), country (optional) | streetNumber (optional), addressLine1, addressLine2 (optional), addressLine3 (optional), postalCode, city, stateRegion (optional), addressCountry (optional) | addressNotes | — | 9 |
 | 3 | **Standardize an email address** — Cleans an email address: trims it, lower-cases it, fixes obvious typos in common domains. Requires the email address. | email | email | emailNotes | — | 5 |
 | 4 | **Standardize a phone number (E.164)** — Formats a phone number in the international E.164 format, using the country when the number has no international prefix. Requires the phone number and the country. | phone, addressCountry | phone | phoneNotes | — | 5 |
 | 5 | **Standardize a legal name** — Writes the official legal name of an organization, with its legal form spelled the usual way (Inc., GmbH, S.A.). Requires the name; the country, when the table has it, helps with the legal form. | name, country (optional) | legalName | legalNameNotes | — | 6 |
@@ -48,7 +48,7 @@ Each function is generic: it reads and fills in named values, and **Use on a tab
 |---|---|---|---|---|---|---|
 | 23 | **Extract product attributes** — Reads a free-text description and fills in the color, the material and the dimensions. Requires the description. | description | color, material, dimensions | — | — | 4 |
 | 24 | **Extract contact details from a text** — Reads a text such as an email signature and fills in the person name, email, phone and organization. Requires the text. | text | contactName, contactEmail, contactPhone, contactOrganization | — | — | 4 |
-| 25 | **Split an address written on one line** — Splits an address written on one line into address lines, postal code, city, state or region and country. Requires the address line. | addressLine | addressLine1, addressLine2 (optional), postalCode, city, stateRegion (optional), addressCountry (optional) | — | — | 5 |
+| 25 | **Split an address written on one line** — Splits an address written on one line into address lines, postal code, city, state or region and country. Requires the address line. | addressLine | streetNumber (optional), addressLine1, addressLine2 (optional), postalCode, city, stateRegion (optional), addressCountry (optional) | — | — | 5 |
 
 ## Write
 

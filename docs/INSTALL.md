@@ -59,9 +59,9 @@ Skip this step if FastTrack's `openai-license.txt` is already in the EBX home. A
 The module writes what it set up in `<EBX home>/ai-functions/ai-functions.log` (and in `ebxLog/kernel.log`), for example:
 
 ```
-INFO  [ai-functions] module 1.1.0 starting
+INFO  [ai-functions] module 1.1.1 starting
 INFO  [ai-functions] dataspace AIFunctions created
-INFO  [ai-functions] library pack core 2.2.4: 27 function(s) added, 0 upgraded, 0 retired, 0 unchanged
+INFO  [ai-functions] library pack core 2.2.6: 27 function(s) added, 0 upgraded, 0 retired, 0 unchanged
 INFO  [ai-functions] Layout Designer forms: 10 created, 0 updated, 0 kept
 INFO  [ai-functions] perspective AIFunctions installed (19 menu items)
 INFO  [ai-functions] AI Functions dataspace opened to [Steward, User, Requester]
@@ -75,7 +75,7 @@ users or administrators changed.
 | What | Details |
 |---|---|
 | Dataspace **AI Functions** | Holds the library and the demo data. |
-| **AI Function Library** | 27 functions, their inputs, outputs and settings, 131 tests. |
+| **AI Function Library** | 27 functions, their inputs, outputs and settings, 132 tests. |
 | **AI Function Demo** | Organizations, Items, Persons, Notes with sample rows and every function installed (they use the first AI model of the AI Assistant administration). |
 | Perspective **AI Functions** | For administrators, Data Stewards, Business Users and Requesters. |
 | Forms and explorer | In the Layout Designer, when it is installed. |

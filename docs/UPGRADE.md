@@ -16,9 +16,9 @@
 
 Test runs, your tests and the tables a function is used on are kept. `<EBX home>/ai-functions/ai-functions.log` lists what was upgraded.
 
-### From 1.0.0 to 1.1.0
+### From 1.0.0 to 1.1.x
 
-- Nothing to do besides replacing the war. The pack goes from 2.1.3 to 2.2.4: 10 functions gained optional inputs and outputs or a
+- Nothing to do besides replacing the war. The pack goes from 2.1.3 to 2.2.6: 10 functions gained optional inputs and outputs or a
   setting (see [RELEASE-NOTES.md](RELEASE-NOTES.md)); uses on tables keep their field choices.
 - OpenAI retired GPT-5 and GPT-5 mini on December 11, 2026. The library's default test model becomes GPT-6.1 Terra. If your AI Assistant
   administration still lists a retired model, change it there ([OPERATIONS.md](OPERATIONS.md#3-configuration)): every function that

@@ -299,6 +299,7 @@ final class ReviewPanel
 			h.append("<div class='item'><b>").append(Html.esc(AssistantXml.setting(s, pA.mapping))).append("</b><span>")
 				.append(Html.esc(Labels.of(s))).append(" (setting for this table)</span></div>");
 		}
+		h.append(ReviewPanel.leftOut(pA, pA.function.inputs()));
 		h.append("<div class='small muted'>These fields should be filled in on the record.</div></div><div class='arrow'>→</div>");
 		h.append("<div class='step'><h4>What it asks the AI</h4><div style='margin:0 0 8px'>").append(Html.chip("", llm.display()))
 			.append(Labels.modelHint(llm.model).isEmpty() ? "" : "<span class='small muted'>" + Html.esc(Labels.modelHint(llm.model)) + "</span>")
@@ -312,6 +313,7 @@ final class ReviewPanel
 				h.append(ReviewPanel.item(pA, s, "out"));
 			}
 		}
+		h.append(ReviewPanel.leftOut(pA, pA.function.outputs()));
 		if (!pA.function.virtualOutputs().isEmpty())
 		{
 			h.append("<h4 style='margin-top:12px'>And explains (shown, not saved)</h4>");
@@ -377,6 +379,22 @@ final class ReviewPanel
 			b.append("<li>").append(Html.esc(s)).append("</li>");
 		}
 		return b.toString();
+	}
+
+	/** The optional inputs or outputs this table has no field for: named, so that nobody wonders where they went. */
+	private static String leftOut(final Assignment pA, final java.util.List<FunctionDef.Slot> pSlots)
+	{
+		final java.util.List<String> names = new java.util.ArrayList<>();
+		for (final FunctionDef.Slot s : pSlots)
+		{
+			if (!s.required && !AssistantXml.used(s, pA.mapping))
+			{
+				names.add(Labels.of(s));
+			}
+		}
+		return names.isEmpty() ? ""
+			: "<div class='small muted' style='margin:6px 0'>Optional, not used on this table (no field chosen for them): " + Html.esc(String.join(", ", names))
+				+ ". Choose a field for any of them in step 2.</div>";
 	}
 
 	private static String item(final Assignment pA, final FunctionDef.Slot pSlot, final String pKind)

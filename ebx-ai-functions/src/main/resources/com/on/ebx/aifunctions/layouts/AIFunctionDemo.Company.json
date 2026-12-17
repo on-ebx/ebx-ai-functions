@@ -134,6 +134,9 @@
           "w": "line"
          },
          {
+          "p": "/streetNumber"
+         },
+         {
           "p": "/addressLine1"
          },
          {
@@ -234,5 +237,5 @@
    ]
   }
  ],
- "x-revision": 8
+ "x-revision": 9
 }

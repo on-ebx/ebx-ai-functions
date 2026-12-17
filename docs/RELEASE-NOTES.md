@@ -1,5 +1,18 @@
 # Release notes
 
+## 1.1.1 (2026-12-17)
+
+- **Street number in its own field.** Many tables keep the street number apart from the street (FastTrack's Companies: Number,
+  Street). *Complete and standardize a postal address* now reads and fills an optional **Street number** (the number stays in its
+  field and Address line 1 holds the street alone), and *Split an address written on one line* fills it when the table has one.
+  Before, the number was not given to the AI on such tables. Pack `core` 2.2.6, 132 tests; tested on GPT-6.1 Terra (9 of 9 and 5 of 5)
+  and on the Companies table in the AI Assistant.
+- **Review and install names what the table does not use**: under *The AI reads* and *It suggests*, the optional values with no field
+  on the table are listed ("Optional, not used on this table: Address line 2, Address line 3, State or region"), so the function on the
+  table no longer looks incomplete next to the Test screen, which shows every value the function knows.
+- Upgrade: replace the war. Uses on tables show "changed since installed": open them in *Use on a table* to choose a field for the new
+  value (proposed automatically, for example Address › Number), then **Update**.
+
 ## 1.1.0 (2026-12-16)
 
 **Install and uninstall**

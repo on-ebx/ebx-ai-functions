@@ -1,6 +1,6 @@
 {
   "pack": "core",
-  "version": "2.2.4",
+  "version": "2.2.6",
   "defaultLlm": "1",
   "functions": [
     {
@@ -161,9 +161,15 @@
       "name": "Complete and standardize a postal address",
       "category": "STANDARDIZATION",
       "table": "Company",
-      "description": "Completes and standardizes a postal address in the local postal format: address lines, postal code, city, state or region, country. Only the first address line is required; the other fields are used when the table has them.",
-      "prompt": "You are a postal address specialist. Complete and standardize this postal address.\nThe values are as entered: some may be empty, misspelled or in the wrong place.\nAddress line 1: ${addressLine1}\nAddress line 2: ${addressLine2}\nAddress line 3: ${addressLine3}\nPostal code: ${postalCode}\nCity: ${city}\nState or region: ${stateRegion}\nCountry: ${country}\n\nReturn:\n- addressLine1: the main delivery line (number and street, or PO box), standardized.\n- addressLine2: the building, floor, suite or other complement, empty if none.\n- addressLine3: any further delivery line, empty if none.\n- postalCode: the postal code in the country's format.\n- city: the city, capitalized the usual way.\n- stateRegion: the state, province or region, as the country's postal abbreviation when there is one (CA, NY, ON).\n- addressCountry: the ISO 3166-1 alpha-2 code of the country.\nRules:\n- Follow the postal conventions of the address's country (abbreviations, capitalization, postal code format).\n- When a complement (suite, floor, building) is written in the first line and a second address line is asked for, move it there.\n- Add a postal code, state or region or country only when it can be determined with high confidence; otherwise keep what was entered.\n- Never invent a street number.\n- Put in each answer only its own value: never add the state, region or country to the postal code, the city or an address line, even when there is no answer for them.\n- addressNotes: what you changed or added, and your confidence between 0 and 1 in parentheses.",
+      "description": "Completes and standardizes a postal address in the local postal format: street number, address lines, postal code, city, state or region, country. Only the first address line is required; the other fields are used when the table has them.",
+      "prompt": "You are a postal address specialist. Complete and standardize this postal address.\nThe values are as entered: some may be empty, misspelled or in the wrong place.\nStreet number: ${streetNumber}\nAddress line 1: ${addressLine1}\nAddress line 2: ${addressLine2}\nAddress line 3: ${addressLine3}\nPostal code: ${postalCode}\nCity: ${city}\nState or region: ${stateRegion}\nCountry: ${country}\n\nReturn:\n- addressLine1: the main delivery line (number and street, or PO box), standardized.\n- streetNumber: the street number alone, only when a street number is given on its own above; addressLine1 is then the street without its number. Otherwise empty.\n- addressLine2: the building, floor, suite or other complement, empty if none.\n- addressLine3: any further delivery line, empty if none.\n- postalCode: the postal code in the country's format.\n- city: the city, capitalized the usual way.\n- stateRegion: the state, province or region, as the country's postal abbreviation when there is one (CA, NY, ON).\n- addressCountry: the ISO 3166-1 alpha-2 code of the country.\nRules:\n- Follow the postal conventions of the address's country (abbreviations, capitalization, postal code format).\n- When a complement (suite, floor, building) is written in the first line and a second address line is asked for, move it there.\n- Add a postal code, state or region or country only when it can be determined with high confidence; otherwise keep what was entered.\n- Never invent a street number.\n- Put in each answer only its own value: never add the state, region or country to the postal code, the city or an address line, even when there is no answer for them.\n- addressNotes: what you changed or added, and your confidence between 0 and 1 in parentheses.",
       "inputs": [
+        {
+          "alias": "streetNumber",
+          "field": "streetNumber",
+          "required": false,
+          "label": "Street number"
+        },
         {
           "alias": "addressLine1",
           "field": "addressLine1",
@@ -207,6 +213,11 @@
         }
       ],
       "outputs": [
+        {
+          "field": "streetNumber",
+          "required": false,
+          "label": "Street number"
+        },
         {
           "field": "addressLine1",
           "label": "Address line 1"
@@ -414,6 +425,34 @@
             "city": {
               "rule": "NORMALIZED",
               "value": "Sydney"
+            }
+          }
+        },
+        {
+          "id": "addressCompletion-09",
+          "description": "Street number kept in its own field",
+          "inputs": {
+            "streetNumber": "201",
+            "addressLine1": "sussex st",
+            "city": "sydney",
+            "country": "Australia"
+          },
+          "expected": {
+            "streetNumber": {
+              "rule": "EXACT",
+              "value": "201"
+            },
+            "addressLine1": {
+              "rule": "REGEX",
+              "value": "^Sussex St(reet)?$"
+            },
+            "postalCode": {
+              "rule": "EXACT",
+              "value": "2000"
+            },
+            "stateRegion": {
+              "rule": "EXACT",
+              "value": "NSW"
             }
           }
         }
@@ -2628,7 +2667,7 @@
       "category": "EXTRACTION",
       "table": "Company",
       "description": "Splits an address written on one line into address lines, postal code, city, state or region and country. Requires the address line.",
-      "prompt": "Split this address: ${addressLine}\nReturn:\n- addressLine1: the main delivery line (number and street, or PO box).\n- addressLine2: the building, floor, suite or other complement, empty if none.\n- postalCode: the postal code.\n- city: the city.\n- stateRegion: the state, province or region, as the country's postal abbreviation when there is one.\n- addressCountry: the ISO 3166 two-letter code of the country, also when the address does not name it but its city, postal code and street leave no doubt (75004 Paris is FR).\nWhen no second address line is asked for, keep the complement in addressLine1.\nLeave any other value empty when it is not in the address.\nPut in each answer only its own value: never add the state, region or country to the postal code or the city.",
+      "prompt": "Split this address: ${addressLine}\nReturn:\n- addressLine1: the main delivery line (number and street, or PO box).\n- streetNumber: the street number alone; addressLine1 is then the street without its number.\n- addressLine2: the building, floor, suite or other complement, empty if none.\n- postalCode: the postal code.\n- city: the city.\n- stateRegion: the state, province or region, as the country's postal abbreviation when there is one.\n- addressCountry: the ISO 3166 two-letter code of the country, also when the address does not name it but its city, postal code and street leave no doubt (75004 Paris is FR).\nWhen no second address line is asked for, keep the complement in addressLine1.\nLeave any other value empty when it is not in the address.\nPut in each answer only its own value: never add the state, region or country to the postal code or the city.",
       "inputs": [
         {
           "alias": "addressLine",
@@ -2636,6 +2675,11 @@
         }
       ],
       "outputs": [
+        {
+          "field": "streetNumber",
+          "required": false,
+          "label": "Street number"
+        },
         {
           "field": "addressLine1",
           "label": "Address line 1"
@@ -2722,6 +2766,10 @@
             "addressLine1": {
               "rule": "REGEX",
               "value": "(?i)hauptstra"
+            },
+            "streetNumber": {
+              "rule": "EXACT",
+              "value": "5"
             }
           }
         },

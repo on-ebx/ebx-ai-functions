@@ -34,9 +34,9 @@ Assistant functions of those data models. Details: [docs/INSTALL.md](docs/INSTAL
 Replace `webapps/ebx-ai-functions.war` with the new one (production mode: restart EBX). The library is upgraded at startup and your own
 tests, test runs and uses on tables are kept. Details and rollback: [docs/UPGRADE.md](docs/UPGRADE.md).
 
-## Status (version 1.1.0, 2026-12-16)
+## Status (version 1.1.1, 2026-12-17)
 
-Measured on ON EBX 6.3.0-gp (FastTrack workspace) with OpenAI **GPT-6.1 Terra**: all 27 functions pass all their tests (131 tests).
+Measured on ON EBX 6.3.0-gp (FastTrack workspace) with OpenAI **GPT-6.1 Terra**: all 27 functions pass all their tests (132 tests).
 OpenAI retired GPT-5 and GPT-5 mini on December 11, 2026: if your AI Assistant administration still lists them, choose a current model
 there (see [docs/OPERATIONS.md](docs/OPERATIONS.md#3-configuration)). What changed: [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md).
 
