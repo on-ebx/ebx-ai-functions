@@ -59,6 +59,9 @@
          },
          {
           "p": "/birthDateInput"
+         },
+         {
+          "p": "/country"
          }
         ]
        }
@@ -106,7 +109,13 @@
           "p": "/firstName"
          },
          {
+          "p": "/middleName"
+         },
+         {
           "p": "/lastName"
+         },
+         {
+          "p": "/suffix"
          }
         ]
        }
@@ -164,5 +173,5 @@
    ]
   }
  ],
- "x-revision": 7
+ "x-revision": 8
 }

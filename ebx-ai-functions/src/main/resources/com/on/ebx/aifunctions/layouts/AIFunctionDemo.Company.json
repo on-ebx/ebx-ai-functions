@@ -134,7 +134,13 @@
           "w": "line"
          },
          {
-          "p": "/street"
+          "p": "/addressLine1"
+         },
+         {
+          "p": "/addressLine2"
+         },
+         {
+          "p": "/addressLine3"
          },
          {
           "p": "/city"
@@ -192,6 +198,9 @@
          },
          {
           "p": "/naceCode"
+         },
+         {
+          "p": "/naceLabel"
          }
         ]
        }
@@ -225,5 +234,5 @@
    ]
   }
  ],
- "x-revision": 7
+ "x-revision": 8
 }

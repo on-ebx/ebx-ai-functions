@@ -1,6 +1,6 @@
 {
   "pack": "core",
-  "version": "2.1.3",
+  "version": "2.2.4",
   "defaultLlm": "1",
   "functions": [
     {
@@ -161,24 +161,84 @@
       "name": "Complete and standardize a postal address",
       "category": "STANDARDIZATION",
       "table": "Company",
-      "description": "Completes a postal address (postal code, state or region, country) and writes it in the local postal format. Requires the street and the city.",
-      "prompt": "You are a postal address specialist. Complete and standardize this postal address.\nStreet as entered: ${street}\nCity as entered: ${city}\n\nReturn street, city, postalCode, stateRegion and addressCountry.\nRules:\n- Follow the postal conventions of the address's country (abbreviations, capitalization, postal code format).\n- Derive the postal code, state or region and country only when they can be determined with high confidence from the street and the city; otherwise leave them empty.\n- addressCountry is the ISO 3166-1 alpha-2 code.\n- Never invent a street number.\n- In addressNotes, list what you changed or added and your confidence between 0 and 1 in parentheses.",
+      "description": "Completes and standardizes a postal address in the local postal format: address lines, postal code, city, state or region, country. Only the first address line is required; the other fields are used when the table has them.",
+      "prompt": "You are a postal address specialist. Complete and standardize this postal address.\nThe values are as entered: some may be empty, misspelled or in the wrong place.\nAddress line 1: ${addressLine1}\nAddress line 2: ${addressLine2}\nAddress line 3: ${addressLine3}\nPostal code: ${postalCode}\nCity: ${city}\nState or region: ${stateRegion}\nCountry: ${country}\n\nReturn:\n- addressLine1: the main delivery line (number and street, or PO box), standardized.\n- addressLine2: the building, floor, suite or other complement, empty if none.\n- addressLine3: any further delivery line, empty if none.\n- postalCode: the postal code in the country's format.\n- city: the city, capitalized the usual way.\n- stateRegion: the state, province or region, as the country's postal abbreviation when there is one (CA, NY, ON).\n- addressCountry: the ISO 3166-1 alpha-2 code of the country.\nRules:\n- Follow the postal conventions of the address's country (abbreviations, capitalization, postal code format).\n- When a complement (suite, floor, building) is written in the first line and a second address line is asked for, move it there.\n- Add a postal code, state or region or country only when it can be determined with high confidence; otherwise keep what was entered.\n- Never invent a street number.\n- Put in each answer only its own value: never add the state, region or country to the postal code, the city or an address line, even when there is no answer for them.\n- addressNotes: what you changed or added, and your confidence between 0 and 1 in parentheses.",
       "inputs": [
         {
-          "alias": "street",
-          "field": "street"
+          "alias": "addressLine1",
+          "field": "addressLine1",
+          "label": "Address line 1"
+        },
+        {
+          "alias": "addressLine2",
+          "field": "addressLine2",
+          "required": false,
+          "label": "Address line 2"
+        },
+        {
+          "alias": "addressLine3",
+          "field": "addressLine3",
+          "required": false,
+          "label": "Address line 3"
+        },
+        {
+          "alias": "postalCode",
+          "field": "postalCode",
+          "required": false,
+          "label": "Postal code"
         },
         {
           "alias": "city",
-          "field": "city"
+          "field": "city",
+          "required": false,
+          "label": "City"
+        },
+        {
+          "alias": "stateRegion",
+          "field": "stateRegion",
+          "required": false,
+          "label": "State or region"
+        },
+        {
+          "alias": "country",
+          "field": "addressCountry",
+          "required": false,
+          "label": "Country"
         }
       ],
       "outputs": [
-        "street",
-        "city",
-        "postalCode",
-        "stateRegion",
-        "addressCountry"
+        {
+          "field": "addressLine1",
+          "label": "Address line 1"
+        },
+        {
+          "field": "addressLine2",
+          "required": false,
+          "label": "Address line 2"
+        },
+        {
+          "field": "addressLine3",
+          "required": false,
+          "label": "Address line 3"
+        },
+        {
+          "field": "postalCode",
+          "label": "Postal code"
+        },
+        {
+          "field": "city",
+          "label": "City"
+        },
+        {
+          "field": "stateRegion",
+          "required": false,
+          "label": "State or region"
+        },
+        {
+          "field": "addressCountry",
+          "required": false,
+          "label": "Country (ISO code)"
+        }
       ],
       "virtualOutputs": [
         {
@@ -192,7 +252,7 @@
           "id": "addressCompletion-01",
           "description": "US address, missing postal code and state",
           "inputs": {
-            "street": "1600 amphitheatre pkwy",
+            "addressLine1": "1600 amphitheatre pkwy",
             "city": "mountain view"
           },
           "expected": {
@@ -214,7 +274,7 @@
           "id": "addressCompletion-02",
           "description": "UK address, missing postcode",
           "inputs": {
-            "street": "10 downing street",
+            "addressLine1": "10 downing street",
             "city": "london"
           },
           "expected": {
@@ -232,7 +292,7 @@
           "id": "addressCompletion-03",
           "description": "French address, missing postal code",
           "inputs": {
-            "street": "5 av anatole france",
+            "addressLine1": "5 av anatole france",
             "city": "paris"
           },
           "expected": {
@@ -252,9 +312,9 @@
         },
         {
           "id": "addressCompletion-04",
-          "description": "New York address, missing ZIP",
+          "description": "City and state in one field",
           "inputs": {
-            "street": "350 5th ave",
+            "addressLine1": "350 5th ave",
             "city": "New York, NY"
           },
           "expected": {
@@ -265,6 +325,10 @@
             "stateRegion": {
               "rule": "EXACT",
               "value": "NY"
+            },
+            "city": {
+              "rule": "NORMALIZED",
+              "value": "New York"
             }
           }
         },
@@ -272,13 +336,84 @@
           "id": "addressCompletion-05",
           "description": "No street number to invent",
           "inputs": {
-            "street": "Main Street",
+            "addressLine1": "Main Street",
             "city": "Springfield"
           },
           "expected": {
-            "street": {
+            "addressLine1": {
               "rule": "REGEX",
-              "value": "^(?![0-9]).*"
+              "value": "^(?![0-9]).*",
+              "why": "Does not invent a number"
+            }
+          }
+        },
+        {
+          "id": "addressCompletion-06",
+          "description": "Suite moved to the second line",
+          "inputs": {
+            "addressLine1": "1 infinite loop suite 200",
+            "addressLine2": "",
+            "city": "cupertino",
+            "country": "usa"
+          },
+          "expected": {
+            "addressLine2": {
+              "rule": "CONTAINS",
+              "value": "200"
+            },
+            "addressLine1": {
+              "rule": "REGEX",
+              "value": "(?i)^1 infinite loop$"
+            },
+            "postalCode": {
+              "rule": "EXACT",
+              "value": "95014"
+            },
+            "addressCountry": {
+              "rule": "EXACT",
+              "value": "US"
+            }
+          }
+        },
+        {
+          "id": "addressCompletion-07",
+          "description": "Country written in its own language",
+          "inputs": {
+            "addressLine1": "Werner-von-Siemens-Str. 1",
+            "postalCode": "",
+            "city": "München",
+            "country": "Deutschland"
+          },
+          "expected": {
+            "postalCode": {
+              "rule": "REGEX_OR_EMPTY",
+              "value": "^80333$",
+              "why": "Adds the right postal code or none"
+            },
+            "addressCountry": {
+              "rule": "EXACT",
+              "value": "DE"
+            }
+          }
+        },
+        {
+          "id": "addressCompletion-08",
+          "description": "State kept out of the postal code",
+          "inputs": {
+            "addressLine1": "201 sussex street",
+            "postalCode": "2000",
+            "city": "sydney",
+            "country": "Australia"
+          },
+          "expected": {
+            "postalCode": {
+              "rule": "EXACT",
+              "value": "2000",
+              "why": "Only the postal code, without the state"
+            },
+            "city": {
+              "rule": "NORMALIZED",
+              "value": "Sydney"
             }
           }
         }
@@ -291,7 +426,7 @@
       "category": "STANDARDIZATION",
       "table": "Company",
       "description": "Cleans an email address: trims it, lower-cases it, fixes obvious typos in common domains. Requires the email address.",
-      "prompt": "Standardize this email address: ${email}\nRules:\n- Trim spaces and lower-case the whole address.\n- Fix an obvious typo in a common domain only when certain (for example gmial.com -> gmail.com, yaho.com -> yahoo.com).\n- If it is not a valid email address, keep it as entered and say so in emailNotes.\n- emailNotes: what you changed, with a confidence between 0 and 1 in parentheses.",
+      "prompt": "Standardize this email address: ${email}\nReturn:\n- email: the address, standardized.\nRules:\n- Trim spaces and lower-case the whole address.\n- Fix an obvious typo in a common domain only when certain (for example gmial.com -> gmail.com, yaho.com -> yahoo.com).\n- If it is not a valid email address, keep it as entered and say so in emailNotes.\n- emailNotes: what you changed, with a confidence between 0 and 1 in parentheses.",
       "inputs": [
         {
           "alias": "email",
@@ -383,7 +518,7 @@
       "category": "STANDARDIZATION",
       "table": "Company",
       "description": "Formats a phone number in the international E.164 format, using the country when the number has no international prefix. Requires the phone number and the country.",
-      "prompt": "Format this phone number in E.164: ${phone}\nCountry of the address (ISO code or name): ${addressCountry}\nRules:\n- E.164: + country code, then digits only, no spaces.\n- Use the country of the address when the number has no international prefix.\n- Drop a national trunk prefix (such as a leading 0, or (0)) after the country code.\n- If the number cannot be interpreted, keep it as entered and say so in phoneNotes.\n- phoneNotes: what you changed, with a confidence between 0 and 1 in parentheses.",
+      "prompt": "Format this phone number in E.164: ${phone}\nCountry of the address (ISO code or name): ${addressCountry}\nReturn:\n- phone: the number in E.164.\nRules:\n- E.164: + country code, then digits only, no spaces.\n- Use the country of the address when the number has no international prefix.\n- Drop a national trunk prefix (such as a leading 0, or (0)) after the country code.\n- If the number cannot be interpreted, keep it as entered and say so in phoneNotes.\n- phoneNotes: what you changed, with a confidence between 0 and 1 in parentheses.",
       "inputs": [
         {
           "alias": "phone",
@@ -483,12 +618,18 @@
       "name": "Standardize a legal name",
       "category": "STANDARDIZATION",
       "table": "Company",
-      "description": "Writes the official legal name of an organization, with its legal form spelled the usual way (Inc., GmbH, S.A.). Requires the name.",
-      "prompt": "Give the full registered legal name of the company commonly called \"${name}\".\nRules:\n- Use the exact registered form, including the legal form and its punctuation (for example \"Amazon.com, Inc.\", \"Siemens Aktiengesellschaft\").\n- Use the parent company when the name is a brand of a well-known group only if the brand is not a legal entity of its own.\n- If you are not confident, keep the name as entered.\n- legalNameNotes: the reasoning in one sentence and a confidence between 0 and 1 in parentheses.",
+      "description": "Writes the official legal name of an organization, with its legal form spelled the usual way (Inc., GmbH, S.A.). Requires the name; the country, when the table has it, helps with the legal form.",
+      "prompt": "Give the full registered legal name of the company commonly called \"${name}\".\nCountry: ${country}\nReturn:\n- legalName: the registered legal name.\nRules:\n- Use the exact registered form, including the legal form and its punctuation (for example \"Amazon.com, Inc.\", \"Siemens Aktiengesellschaft\").\n- Use the parent company when the name is a brand of a well-known group only if the brand is not a legal entity of its own.\n- If you are not confident, keep the name as entered.\n- legalNameNotes: the reasoning in one sentence and a confidence between 0 and 1 in parentheses.",
       "inputs": [
         {
           "alias": "name",
           "field": "name"
+        },
+        {
+          "alias": "country",
+          "field": "countryInput",
+          "required": false,
+          "label": "Country"
         }
       ],
       "outputs": [
@@ -564,6 +705,20 @@
             "legalName": {
               "rule": "CONTAINS",
               "value": "Nestl"
+            }
+          }
+        },
+        {
+          "id": "legalNameStandardization-06",
+          "description": "Legal form from the country",
+          "inputs": {
+            "name": "volkswagen",
+            "country": "Germany"
+          },
+          "expected": {
+            "legalName": {
+              "rule": "REGEX",
+              "value": "(?i)volkswagen.*(AG|Aktiengesellschaft)"
             }
           }
         }
@@ -761,8 +916,8 @@
       "name": "Translate a text",
       "category": "TRANSLATION",
       "table": "Product",
-      "description": "Translates a text into a target language (fr-FR, de-DE...), keeping names, model numbers and units. Requires the text and the target language.",
-      "prompt": "Translate the following product description into the language of the locale ${targetLocale} (for example fr-FR = French for France, de-DE = German, ja-JP = Japanese).\nKeep brand names, product names, model numbers and units of measure unchanged. Keep the tone and length close to the original. Return only the translation, as translatedDescription.\n\nDescription:\n${description}",
+      "description": "Translates a text into a target language (fr-FR, de-DE...), keeping names, model numbers and units. Requires the text; the target language comes from the record when the table has such a field, else from a setting chosen for the table.",
+      "prompt": "Translate the following description into the language of the target locale (for example fr-FR = French for France, de-DE = German, ja-JP = Japanese).\nTarget locale given on the record: ${targetLocale}\nTarget locale to use when the record gives none: ${defaultTargetLocale}\nKeep brand names, product names, model numbers and units of measure unchanged. Keep the tone and length close to the original. Return only the translation, as translatedDescription.\n\nDescription:\n${description}",
       "inputs": [
         {
           "alias": "description",
@@ -770,7 +925,9 @@
         },
         {
           "alias": "targetLocale",
-          "field": "targetLocale"
+          "field": "targetLocale",
+          "required": false,
+          "label": "Target language (on the record)"
         }
       ],
       "outputs": [
@@ -847,6 +1004,27 @@
               "value": "18V"
             }
           }
+        },
+        {
+          "id": "descriptionTranslation-06",
+          "description": "Language from the table's setting",
+          "inputs": {
+            "description": "Rechargeable LED desk lamp with three brightness levels.",
+            "defaultTargetLocale": "de-DE"
+          },
+          "expected": {
+            "translatedDescription": {
+              "rule": "REGEX",
+              "value": "(?i)(lampe|leuchte)"
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "alias": "defaultTargetLocale",
+          "label": "Target language when the record gives none",
+          "default": "fr-FR"
         }
       ]
     },
@@ -976,8 +1154,8 @@
       "name": "Split and format a person name",
       "category": "STANDARDIZATION",
       "table": "Person",
-      "description": "Splits a full name into title, first name and last name, with the usual capitalization. Requires the full name.",
-      "prompt": "Split this person's full name: ${fullName}\nReturn:\n- title: a courtesy or academic title if present (Mr, Ms, Dr, Prof), else empty.\n- firstName: the given name(s), capitalized the usual way.\n- lastName: the family name(s), with particles in their usual case (van, de, O', Mc).\n- nameNotes: what you changed, with a confidence between 0 and 1 in parentheses.\nNever guess a missing first or last name: leave it empty.",
+      "description": "Splits a full name into title, first name, middle name, last name and suffix, with the usual capitalization. Requires the full name.",
+      "prompt": "Split this person's full name: ${fullName}\nReturn:\n- title: a courtesy or academic title if present (Mr, Ms, Dr, Prof), else empty.\n- firstName: the given name, capitalized the usual way (with any middle names when middleName is not asked for).\n- middleName: the middle name(s) or initial(s), else empty.\n- lastName: the family name(s), with particles in their usual case (van, de, O', Mc).\n- suffix: a generational or professional suffix if present (Jr., Sr., II, III, PhD), else empty.\n- nameNotes: what you changed, with a confidence between 0 and 1 in parentheses.\nNever guess a missing first or last name: leave it empty.",
       "inputs": [
         {
           "alias": "fullName",
@@ -985,9 +1163,29 @@
         }
       ],
       "outputs": [
-        "title",
-        "firstName",
-        "lastName"
+        {
+          "field": "title",
+          "required": false,
+          "label": "Title"
+        },
+        {
+          "field": "firstName",
+          "label": "First name"
+        },
+        {
+          "field": "middleName",
+          "required": false,
+          "label": "Middle name"
+        },
+        {
+          "field": "lastName",
+          "label": "Last name"
+        },
+        {
+          "field": "suffix",
+          "required": false,
+          "label": "Suffix"
+        }
       ],
       "virtualOutputs": [
         {
@@ -1059,6 +1257,31 @@
               "rule": "REGEX_OR_EMPTY",
               "value": "(?i)^madonna$",
               "why": "Does not invent a second name"
+            }
+          }
+        },
+        {
+          "id": "personNameSplit-05",
+          "description": "Middle name and suffix",
+          "inputs": {
+            "fullName": "john fitzgerald kennedy jr"
+          },
+          "expected": {
+            "firstName": {
+              "rule": "NORMALIZED",
+              "value": "John"
+            },
+            "middleName": {
+              "rule": "NORMALIZED",
+              "value": "Fitzgerald"
+            },
+            "lastName": {
+              "rule": "NORMALIZED",
+              "value": "Kennedy"
+            },
+            "suffix": {
+              "rule": "REGEX",
+              "value": "(?i)^jr\\.?$"
             }
           }
         }
@@ -1167,12 +1390,18 @@
       "name": "Normalize a date",
       "category": "STANDARDIZATION",
       "table": "Person",
-      "description": "Turns a date written in any format or language into an ISO 8601 date (YYYY-MM-DD). Requires the date as entered.",
-      "prompt": "Convert this date to ISO 8601 (YYYY-MM-DD): ${dateInput}\nReturn:\n- isoDate: the date as YYYY-MM-DD. When day and month could be swapped (03/04/1985), assume day first unless the text says otherwise, and say so in dateNotes.\nLeave isoDate empty when the text is not a complete date.\n- dateNotes: how you read it, with a confidence between 0 and 1 in parentheses.",
+      "description": "Turns a date written in any format or language into an ISO 8601 date (YYYY-MM-DD). Requires the date as entered; the country, when the table has it, tells whether the day or the month comes first.",
+      "prompt": "Convert this date to ISO 8601 (YYYY-MM-DD): ${dateInput}\nCountry of the record: ${country}\nReturn:\n- isoDate: the date as YYYY-MM-DD. When day and month could be swapped (03/04/1985), use the usual order of the record's country when it is given (month first in the United States), else assume day first, and say so in dateNotes.\nLeave isoDate empty when the text is not a complete date.\n- dateNotes: how you read it, with a confidence between 0 and 1 in parentheses.",
       "inputs": [
         {
           "alias": "dateInput",
           "field": "birthDateInput"
+        },
+        {
+          "alias": "country",
+          "field": "country",
+          "required": false,
+          "label": "Country"
         }
       ],
       "outputs": [
@@ -1236,6 +1465,34 @@
               "rule": "EMPTY"
             }
           }
+        },
+        {
+          "id": "dateNormalization-05",
+          "description": "Month first in the United States",
+          "inputs": {
+            "dateInput": "03/04/1985",
+            "country": "United States"
+          },
+          "expected": {
+            "isoDate": {
+              "rule": "EXACT",
+              "value": "1985-03-04"
+            }
+          }
+        },
+        {
+          "id": "dateNormalization-06",
+          "description": "Day first in France",
+          "inputs": {
+            "dateInput": "03/04/1985",
+            "country": "France"
+          },
+          "expected": {
+            "isoDate": {
+              "rule": "EXACT",
+              "value": "1985-04-03"
+            }
+          }
         }
       ]
     },
@@ -1245,12 +1502,18 @@
       "name": "Resolve a currency",
       "category": "STANDARDIZATION",
       "table": "Product",
-      "description": "Turns a currency written as a symbol, a name or a code into its ISO 4217 code. Requires the currency as entered.",
-      "prompt": "Give the ISO 4217 code of this currency: ${currencyInput}\nReturn:\n- currencyCode: the three-letter ISO 4217 code in upper case. When a symbol is shared ($), use the most common currency and say so in currencyNotes.\nLeave it empty when no currency can be recognized.\n- currencyNotes: how you read it, with a confidence between 0 and 1 in parentheses.",
+      "description": "Turns a currency written as a symbol, a name or a code into its ISO 4217 code. Requires the currency as entered; the country, when the table has it, settles shared symbols ($, kr).",
+      "prompt": "Give the ISO 4217 code of this currency: ${currencyInput}\nCountry where it is used: ${country}\nReturn:\n- currencyCode: the three-letter ISO 4217 code in upper case. When a symbol is shared ($, kr, ¥), use the currency of the country when it is given, else the most common one, and say so in currencyNotes.\nLeave it empty when no currency can be recognized.\n- currencyNotes: how you read it, with a confidence between 0 and 1 in parentheses.",
       "inputs": [
         {
           "alias": "currencyInput",
           "field": "currencyInput"
+        },
+        {
+          "alias": "country",
+          "field": "salesCountry",
+          "required": false,
+          "label": "Country"
         }
       ],
       "outputs": [
@@ -1314,6 +1577,34 @@
               "rule": "EMPTY"
             }
           }
+        },
+        {
+          "id": "currencyResolution-05",
+          "description": "Dollar in Canada",
+          "inputs": {
+            "currencyInput": "$",
+            "country": "Canada"
+          },
+          "expected": {
+            "currencyCode": {
+              "rule": "EXACT",
+              "value": "CAD"
+            }
+          }
+        },
+        {
+          "id": "currencyResolution-06",
+          "description": "Krona in Sweden",
+          "inputs": {
+            "currencyInput": "kr",
+            "country": "Sweden"
+          },
+          "expected": {
+            "currencyCode": {
+              "rule": "EXACT",
+              "value": "SEK"
+            }
+          }
         }
       ]
     },
@@ -1323,8 +1614,8 @@
       "name": "Normalize a measurement",
       "category": "STANDARDIZATION",
       "table": "Product",
-      "description": "Splits a measurement written as free text (5 lbs, 2,5 kg, 12 inch) into a value and a unit, converted to metric units. Requires the measurement as entered.",
-      "prompt": "Normalize this measurement: ${measurementInput}\nReturn:\n- measureValue: the value converted to the metric unit, as a number with a dot as decimal separator, rounded to 3 decimals.\n- measureUnit: the metric unit symbol (kg, g, m, cm, mm, l, ml, m2, m3).\nLeave both empty when the text is not a measurement.\n- measureNotes: the conversion made, with a confidence between 0 and 1 in parentheses.",
+      "description": "Splits a measurement written as free text (5 lbs, 2,5 kg, 12 inch) into a value and a unit, converted to the unit system chosen for the table (metric by default, or US customary). Requires the measurement as entered.",
+      "prompt": "Normalize this measurement: ${measurementInput}\nUnit system to convert to: ${targetUnits}\nReturn:\n- measureValue: the value converted to that unit system, as a number with a dot as decimal separator, rounded to 3 decimals.\n- measureUnit: the unit symbol: kg, g, m, cm, mm, l, ml, m2 or m3 for metric; lb, oz, ft, in, gal or fl oz for US customary.\nUse the unit of that system closest in scale to the one entered: an inch becomes cm, a pound kg, a fluid ounce ml; a centimetre becomes in, a kilogram lb, a litre fl oz or gal.\nLeave both empty when the text is not a measurement.\n- measureNotes: the conversion made, with a confidence between 0 and 1 in parentheses.",
       "inputs": [
         {
           "alias": "measurementInput",
@@ -1405,6 +1696,31 @@
               "rule": "EMPTY"
             }
           }
+        },
+        {
+          "id": "measurementNormalization-05",
+          "description": "Kilograms to pounds (US customary)",
+          "inputs": {
+            "measurementInput": "2 kg",
+            "targetUnits": "US customary"
+          },
+          "expected": {
+            "measureValue": {
+              "rule": "REGEX",
+              "value": "^4\\.40[0-9]?$"
+            },
+            "measureUnit": {
+              "rule": "EXACT",
+              "value": "lb"
+            }
+          }
+        }
+      ],
+      "settings": [
+        {
+          "alias": "targetUnits",
+          "label": "Unit system to convert to (metric or US customary)",
+          "default": "metric"
         }
       ]
     },
@@ -1507,8 +1823,8 @@
       "name": "Check a bank account number (IBAN)",
       "category": "VALIDATION",
       "table": "Company",
-      "description": "Checks an IBAN (country code, length and check digits) and writes it in its standard electronic form. Requires the IBAN.",
-      "prompt": "Check this IBAN: ${iban}\nReturn:\n- ibanNormalized: the IBAN in electronic form: upper case, no spaces.\n- ibanValid: true when the country code, the length for that country and the ISO 13616 check digits (mod 97) are all correct, else false.\n- ibanNotes: the country and the bank code when you recognize them, or the reason it is invalid, with a confidence between 0 and 1 in parentheses.",
+      "description": "Checks an IBAN (country code, length and check digits) and writes it in its standard electronic form. Requires the IBAN. The AI can be wrong on check digits: for a guaranteed result, also check the field with a validation rule in the data model; use this function to clean up the format and flag likely errors.",
+      "prompt": "Check this IBAN: ${iban}\nReturn:\n- ibanNormalized: the IBAN in electronic form: upper case, no spaces.\n- ibanValid: true when the country code, the length for that country and the ISO 13616 check digits are all correct, else false. Compute the check digits step by step: move the first four characters to the end, replace each letter by two digits (A=10 ... Z=35), and check that the remainder of the division by 97 is 1.\n- ibanNotes: the country and the bank code when you recognize them, or the reason it is invalid, with a confidence between 0 and 1 in parentheses.",
       "inputs": [
         {
           "alias": "iban",
@@ -1592,8 +1908,8 @@
       "name": "Classify an organization by industry (NAICS and NACE)",
       "category": "CLASSIFICATION",
       "table": "Company",
-      "description": "Suggests the NAICS 2022 code and the NACE Rev. 2 code of an organization from its name and description. Requires both.",
-      "prompt": "Classify this organization by industry.\nName: ${name}\nDescription: ${description}\nReturn:\n- naicsCode: the 6-digit NAICS 2022 code of its main activity.\n- naicsLabel: the official title of that NAICS code.\n- naceCode: the NACE Rev. 2 class code (format 00.00).\nLeave a code empty rather than guessing when the description is too vague.\n- industryNotes: why, with a confidence between 0 and 1 in parentheses.",
+      "description": "Suggests the NAICS 2022 code and the NACE Rev. 2 code of an organization, with their titles, from its name and description. Requires both; the country, when the table has it, helps.",
+      "prompt": "Classify this organization by industry.\nName: ${name}\nDescription: ${description}\nCountry: ${country}\nReturn:\n- naicsCode: the 6-digit NAICS 2022 code of its main activity.\n- naicsLabel: the official title of that NAICS code.\n- naceCode: the NACE Rev. 2 class code (format 00.00).\n- naceLabel: the official title of that NACE class.\nLeave a code empty rather than guessing when the description is too vague.\n- industryNotes: why, with a confidence between 0 and 1 in parentheses.",
       "inputs": [
         {
           "alias": "name",
@@ -1602,12 +1918,33 @@
         {
           "alias": "description",
           "field": "description"
+        },
+        {
+          "alias": "country",
+          "field": "countryInput",
+          "required": false,
+          "label": "Country"
         }
       ],
       "outputs": [
-        "naicsCode",
-        "naicsLabel",
-        "naceCode"
+        {
+          "field": "naicsCode",
+          "label": "NAICS code"
+        },
+        {
+          "field": "naicsLabel",
+          "required": false,
+          "label": "NAICS industry"
+        },
+        {
+          "field": "naceCode",
+          "label": "NACE code"
+        },
+        {
+          "field": "naceLabel",
+          "required": false,
+          "label": "NACE activity"
+        }
       ],
       "virtualOutputs": [
         {
@@ -1650,6 +1987,10 @@
             "naceCode": {
               "rule": "REGEX",
               "value": "^29\\.10$"
+            },
+            "naceLabel": {
+              "rule": "REGEX",
+              "value": "(?i)motor vehicles"
             }
           }
         },
@@ -2008,12 +2349,18 @@
       "name": "Write a short title",
       "category": "GENERATION",
       "table": "Product",
-      "description": "Writes a short, clear title (at most 60 characters) for an item from its description, for lists and search results. Requires the description.",
-      "prompt": "Write a short title for this item: ${description}\nReturn:\n- shortTitle: at most 60 characters, what the item is first, then its most distinctive characteristic. No marketing words, no final period.",
+      "description": "Writes a short, clear title (at most 60 characters) for an item from its description, for lists and search results. Requires the description; the item's name, when the table has it, is used too.",
+      "prompt": "Write a short title for this item.\nName of the item: ${name}\nDescription: ${description}\nReturn:\n- shortTitle: at most 60 characters, what the item is first, then its most distinctive characteristic. When the item's name is given and is a brand or model name, keep it in the title. No marketing words, no final period.",
       "inputs": [
         {
           "alias": "description",
           "field": "rawDescription"
+        },
+        {
+          "alias": "name",
+          "field": "name",
+          "required": false,
+          "label": "Name"
         }
       ],
       "outputs": [
@@ -2071,6 +2418,20 @@
             "shortTitle": {
               "rule": "REGEX",
               "value": "[^.]$"
+            }
+          }
+        },
+        {
+          "id": "titleGeneration-05",
+          "description": "Uses the name",
+          "inputs": {
+            "name": "VoltPeak",
+            "description": "65w usb-c wall charger, foldable plug"
+          },
+          "expected": {
+            "shortTitle": {
+              "rule": "REGEX",
+              "value": "(?i)voltpeak"
             }
           }
         }
@@ -2266,8 +2627,8 @@
       "name": "Split an address written on one line",
       "category": "EXTRACTION",
       "table": "Company",
-      "description": "Splits an address written on one line into street, postal code, city and country. Requires the address line.",
-      "prompt": "Split this address: ${addressLine}\nReturn:\n- street: number and street (and building or unit if present).\n- postalCode: the postal code.\n- city: the city.\n- addressCountry: the ISO 3166 two-letter code of the country.\nLeave a value empty when it is not in the address.",
+      "description": "Splits an address written on one line into address lines, postal code, city, state or region and country. Requires the address line.",
+      "prompt": "Split this address: ${addressLine}\nReturn:\n- addressLine1: the main delivery line (number and street, or PO box).\n- addressLine2: the building, floor, suite or other complement, empty if none.\n- postalCode: the postal code.\n- city: the city.\n- stateRegion: the state, province or region, as the country's postal abbreviation when there is one.\n- addressCountry: the ISO 3166 two-letter code of the country, also when the address does not name it but its city, postal code and street leave no doubt (75004 Paris is FR).\nWhen no second address line is asked for, keep the complement in addressLine1.\nLeave any other value empty when it is not in the address.\nPut in each answer only its own value: never add the state, region or country to the postal code or the city.",
       "inputs": [
         {
           "alias": "addressLine",
@@ -2275,10 +2636,33 @@
         }
       ],
       "outputs": [
-        "street",
-        "postalCode",
-        "city",
-        "addressCountry"
+        {
+          "field": "addressLine1",
+          "label": "Address line 1"
+        },
+        {
+          "field": "addressLine2",
+          "required": false,
+          "label": "Address line 2"
+        },
+        {
+          "field": "postalCode",
+          "label": "Postal code"
+        },
+        {
+          "field": "city",
+          "label": "City"
+        },
+        {
+          "field": "stateRegion",
+          "required": false,
+          "label": "State or region"
+        },
+        {
+          "field": "addressCountry",
+          "required": false,
+          "label": "Country (ISO code)"
+        }
       ],
       "virtualOutputs": [],
       "testCases": [
@@ -2331,13 +2715,13 @@
             "addressLine": "Hauptstraße 5, 10115 Berlin, Deutschland"
           },
           "expected": {
-            "street": {
-              "rule": "REGEX",
-              "value": "(?i)hauptstra"
-            },
             "postalCode": {
               "rule": "EXACT",
               "value": "10115"
+            },
+            "addressLine1": {
+              "rule": "REGEX",
+              "value": "(?i)hauptstra"
             }
           }
         },
@@ -2354,6 +2738,27 @@
             "city": {
               "rule": "NORMALIZED",
               "value": "Madrid"
+            }
+          }
+        },
+        {
+          "id": "addressParsing-05",
+          "description": "Suite and state",
+          "inputs": {
+            "addressLine": "350 5th Ave, Suite 3300, New York, NY 10118"
+          },
+          "expected": {
+            "addressLine2": {
+              "rule": "CONTAINS",
+              "value": "3300"
+            },
+            "stateRegion": {
+              "rule": "EXACT",
+              "value": "NY"
+            },
+            "postalCode": {
+              "rule": "EXACT",
+              "value": "10118"
             }
           }
         }
@@ -2533,7 +2938,6 @@
         "id": "C001",
         "name": "Amazon",
         "countryInput": "United States",
-        "street": "410 terry ave n",
         "city": "seattle",
         "postalCode": "",
         "stateRegion": "",
@@ -2542,13 +2946,14 @@
         "phone": "(206) 266-1000",
         "addressLine": "410 Terry Ave N, Seattle, WA 98109, USA",
         "taxId": "98-7654321",
-        "iban": ""
+        "iban": "",
+        "addressLine1": "410 terry ave n",
+        "addressLine2": "Bldg 2, 5th floor"
       },
       {
         "id": "C002",
         "name": "siemens",
         "countryInput": "Deutschland",
-        "street": "Werner-von-Siemens-Str. 1",
         "city": "München",
         "postalCode": "",
         "stateRegion": "",
@@ -2557,55 +2962,56 @@
         "phone": "089 6360 0",
         "addressLine": "Werner-von-Siemens-Str. 1, 80333 München",
         "taxId": "DE 274 619 350",
-        "iban": "de89 3704 0044 0532 0130 00"
+        "iban": "de89 3704 0044 0532 0130 00",
+        "addressLine1": "Werner-von-Siemens-Str. 1"
       },
       {
         "id": "C003",
         "name": "Toyota",
         "countryInput": "Nihon",
-        "street": "1 Toyota-cho",
         "city": "Toyota City",
         "postalCode": "",
         "stateRegion": "Aichi",
         "addressCountry": "JP",
         "email": "",
-        "phone": ""
+        "phone": "",
+        "addressLine1": "1 Toyota-cho"
       },
       {
         "id": "C004",
         "name": "nestle",
         "countryInput": "Suisse",
-        "street": "Avenue Nestlé 55",
         "city": "vevey",
         "postalCode": "",
         "stateRegion": "",
         "addressCountry": "CH",
         "email": "",
-        "phone": "021 924 21 11"
+        "phone": "021 924 21 11",
+        "addressLine1": "Avenue Nestlé 55"
       },
       {
         "id": "C005",
         "name": "Google",
         "countryInput": "U.S.",
-        "street": "1600 amphitheatre pkwy",
         "city": "mountain view",
         "postalCode": "",
         "stateRegion": "",
         "addressCountry": "us",
         "email": "press@GOOGLE.com ",
-        "phone": "650 253 0000"
+        "phone": "650 253 0000",
+        "addressLine1": "1600 amphitheatre pkwy"
       },
       {
         "id": "C006",
         "name": "ABC Services",
         "countryInput": "",
-        "street": "Main Street",
         "city": "Springfield",
         "postalCode": "",
         "stateRegion": "",
         "addressCountry": "US",
         "email": "abc.services@gmial.com",
-        "phone": "555 0100"
+        "phone": "555 0100",
+        "addressLine1": "Main Street"
       }
     ],
     "Product": [
@@ -2616,7 +3022,8 @@
         "rawDescription": "18v li-ion, 2 batt incl, 13mm chuck, 2 speed, LED light, case",
         "targetLocale": "fr-FR",
         "currencyInput": "€",
-        "measurementInput": "1.6 kg"
+        "measurementInput": "1.6 kg",
+        "salesCountry": "France"
       },
       {
         "id": "P002",
@@ -2625,7 +3032,8 @@
         "rawDescription": "double wall vacuum insul, cold 24h hot 12h, BPA free lid",
         "targetLocale": "de-DE",
         "currencyInput": "US dollars",
-        "measurementInput": "26 oz"
+        "measurementInput": "26 oz",
+        "salesCountry": "United States"
       },
       {
         "id": "P003",
@@ -2646,7 +3054,9 @@
         "name": "USB-C Charger 65W",
         "brand": "VoltPeak",
         "rawDescription": "GaN, 2x USB-C 1x USB-A, foldable plug",
-        "targetLocale": "it-IT"
+        "targetLocale": "it-IT",
+        "salesCountry": "Canada",
+        "currencyInput": "$"
       }
     ],
     "Person": [
@@ -2654,7 +3064,8 @@
         "id": "P01",
         "fullName": "DOE, JOHN",
         "jobTitleInput": "Sr. SW Eng.",
-        "birthDateInput": "12 March 1985"
+        "birthDateInput": "12 March 1985",
+        "country": "United Kingdom"
       },
       {
         "id": "P02",
@@ -2666,7 +3077,15 @@
         "id": "P03",
         "fullName": "sean o'connor",
         "jobTitleInput": "regional sales mgr",
-        "birthDateInput": "Jan 5, 2001"
+        "birthDateInput": "Jan 5, 2001",
+        "country": "United States"
+      },
+      {
+        "id": "P04",
+        "fullName": "james earl carter jr",
+        "jobTitleInput": "VP, Finance",
+        "birthDateInput": "10/01/1964",
+        "country": "United States"
       }
     ],
     "Note": [
@@ -2692,5 +3111,14 @@
   "renamed": {
     "productDescription": "businessDescription",
     "companyEnrichment": "organizationEnrichment"
+  },
+  "slotRenamed": {
+    "addressCompletion": {
+      "in.street": "in.addressLine1",
+      "out.street": "out.addressLine1"
+    },
+    "addressParsing": {
+      "out.street": "out.addressLine1"
+    }
   }
 }

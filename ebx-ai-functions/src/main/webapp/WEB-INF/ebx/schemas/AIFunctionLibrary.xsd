@@ -57,11 +57,11 @@
                                     </xs:restriction>
                                 </xs:simpleType>
                             </xs:element>
-                            <xs:element name="evaluationModel" minOccurs="0" maxOccurs="1" default="gpt-5-mini">
+                            <xs:element name="evaluationModel" minOccurs="0" maxOccurs="1" default="gpt-6.1-terra">
                                 <xs:annotation>
                                     <xs:documentation xml:lang="en-US">
                                         <osd:label>Default test model</osd:label>
-                                        <osd:description>AI model used for tests when the AI Assistant administration lists none.</osd:description>
+                                        <osd:description>AI model offered first by Test the function, next to the models of the AI Assistant administration that OpenAI still serves.</osd:description>
                                     </xs:documentation>
                                     <xs:documentation xml:lang="fr-FR">
                                         <osd:label>Modèle de test par défaut</osd:label>
@@ -608,8 +608,8 @@
                                         </xs:enumeration>
                                         <xs:enumeration value="VIRTUAL_INPUT">
                                             <xs:annotation>
-                                                <xs:documentation xml:lang="en-US">Extra value given to the AI</xs:documentation>
-                                                <xs:documentation xml:lang="fr-FR">Valeur supplémentaire donnée à l'IA</xs:documentation>
+                                                <xs:documentation xml:lang="en-US">Setting chosen per table</xs:documentation>
+                                                <xs:documentation xml:lang="fr-FR">Réglage choisi par table</xs:documentation>
                                             </xs:annotation>
                                         </xs:enumeration>
                                         <xs:enumeration value="OUTPUT">
@@ -670,6 +670,49 @@
                                 <xs:simpleType>
                                     <xs:restriction base="xs:string">
                                         <xs:maxLength value="40"/>
+                                    </xs:restriction>
+                                </xs:simpleType>
+                            </xs:element>
+                            <xs:element name="need" minOccurs="0" maxOccurs="1">
+                                <xs:annotation>
+                                    <xs:documentation xml:lang="en-US">
+                                        <osd:label>Required or optional</osd:label>
+                                        <osd:description>Inputs and outputs. Optional: the function also works on a table that has no such field (it is then left out).</osd:description>
+                                    </xs:documentation>
+                                    <xs:documentation xml:lang="fr-FR">
+                                        <osd:label>Obligatoire ou facultatif</osd:label>
+                                    </xs:documentation>
+                                </xs:annotation>
+                                <xs:simpleType>
+                                    <xs:restriction base="xs:string">
+                                        <xs:enumeration value="REQUIRED">
+                                            <xs:annotation>
+                                                <xs:documentation xml:lang="en-US">Required</xs:documentation>
+                                                <xs:documentation xml:lang="fr-FR">Obligatoire</xs:documentation>
+                                            </xs:annotation>
+                                        </xs:enumeration>
+                                        <xs:enumeration value="OPTIONAL">
+                                            <xs:annotation>
+                                                <xs:documentation xml:lang="en-US">Optional</xs:documentation>
+                                                <xs:documentation xml:lang="fr-FR">Facultatif</xs:documentation>
+                                            </xs:annotation>
+                                        </xs:enumeration>
+                                    </xs:restriction>
+                                </xs:simpleType>
+                            </xs:element>
+                            <xs:element name="defaultValue" minOccurs="0" maxOccurs="1">
+                                <xs:annotation>
+                                    <xs:documentation xml:lang="en-US">
+                                        <osd:label>Default value</osd:label>
+                                        <osd:description>Settings: the value used on a table when none is chosen in Use on a table.</osd:description>
+                                    </xs:documentation>
+                                    <xs:documentation xml:lang="fr-FR">
+                                        <osd:label>Valeur par défaut</osd:label>
+                                    </xs:documentation>
+                                </xs:annotation>
+                                <xs:simpleType>
+                                    <xs:restriction base="xs:string">
+                                        <xs:maxLength value="200"/>
                                     </xs:restriction>
                                 </xs:simpleType>
                             </xs:element>

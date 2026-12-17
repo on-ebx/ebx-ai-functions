@@ -40,6 +40,8 @@ import com.orchestranetworks.service.ValueContextForUpdate;
 final class PerspectiveInstaller
 {
 	static final String RESOURCE = "AIFunctions.perspective.json";
+	/** The perspective's key (as in the definition). */
+	static final String KEY = "AIFunctions";
 
 	private static final HomeKey EBX_MANAGER_HOME = HomeKey.forBranchName("ebx-manager");
 	private static final AdaptationName EBX_MANAGER_ROOT = AdaptationName.forName("ebx-manager");
@@ -87,7 +89,11 @@ final class PerspectiveInstaller
 		final Adaptation existing = home.findAdaptationOrNull(AdaptationName.forName(key));
 		if (existing != null)
 		{
-			PerspectiveInstaller.ensureItem(home, existing, pSession, definition, "ebx-ai-functions@" + DocumentationService.NAME, pLog);
+			// entries added by later versions, appended once to a perspective installed earlier
+			for (final String service : new String[] { DocumentationService.NAME, UninstallService.NAME })
+			{
+				PerspectiveInstaller.ensureItem(home, existing, pSession, definition, AIFunctionsPaths.MODULE_NAME + "@" + service, pLog);
+			}
 			return;
 		}
 		final int[] count = { 0 };
@@ -214,7 +220,6 @@ final class PerspectiveInstaller
 			{
 				if (pServiceKey.equals(row.getString(Path.parse("action/serviceKey"))))
 				{
-					pLog.info("[ai-functions] perspective " + key + " already present, left unchanged");
 					return;
 				}
 				final Object order = row.get(Path.parse("order"));

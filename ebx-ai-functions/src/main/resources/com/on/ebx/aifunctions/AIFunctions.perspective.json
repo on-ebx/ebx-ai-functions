@@ -159,6 +159,23 @@
               "value": "AIFunctionLibrary"
             }
           ]
+        },
+        {
+          "type": "action",
+          "labelEn": "Remove from this server",
+          "labelFr": "Retirer de ce serveur",
+          "iconUrl": "/ebx-ai-functions/www/icons/remove.svg",
+          "serviceKey": "ebx-ai-functions@Uninstall",
+          "parameters": [
+            {
+              "name": "branch",
+              "value": "${dataspace}"
+            },
+            {
+              "name": "instance",
+              "value": "AIFunctionLibrary"
+            }
+          ]
         }
       ]
     }

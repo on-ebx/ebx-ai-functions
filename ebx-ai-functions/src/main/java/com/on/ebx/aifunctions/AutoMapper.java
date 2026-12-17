@@ -19,6 +19,13 @@ final class AutoMapper
 	{
 		AutoMapper.syn("name", "name", "companyname", "organizationname", "label", "fullname", "productname", "displayname");
 		AutoMapper.syn("street", "street", "streetaddress", "addressline1", "address1", "line1", "address", "streetname");
+		AutoMapper.syn("addressline1", "addressline1", "address1", "line1", "street", "streetaddress", "address", "streetname", "addressline");
+		AutoMapper.syn("addressline2", "addressline2", "address2", "line2", "street2", "addresscomplement", "complement", "additionaladdress");
+		AutoMapper.syn("addressline3", "addressline3", "address3", "line3", "street3");
+		AutoMapper.syn("country", "country", "countrycode", "countryname", "addresscountry", "countryinput", "countryofsale", "market");
+		AutoMapper.syn("middlename", "middlename", "middlenames", "secondname", "middleinitial");
+		AutoMapper.syn("suffix", "suffix", "namesuffix", "generationalsuffix");
+		AutoMapper.syn("nacelabel", "nacelabel", "naceactivity", "nacedescription", "nace");
 		AutoMapper.syn("city", "city", "town", "locality", "cityname");
 		AutoMapper.syn("postalcode", "postalcode", "zip", "zipcode", "postcode", "cp");
 		AutoMapper.syn("stateregion", "state", "region", "province", "stateprovince", "stateregion", "county");
@@ -116,6 +123,7 @@ final class AutoMapper
 				bestField = f;
 			}
 		}
-		return bestScore > 0 ? bestField : null;
+		// an optional input or output is left out rather than matched on a loose guess (label containing the name)
+		return bestScore > (pSlot.required ? 0 : 50) ? bestField : null;
 	}
 }

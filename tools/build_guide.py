@@ -43,7 +43,7 @@ T = {
        "<b>Added to your tables in three steps.</b> Choose the table, check the fields, install. The function then appears in the record's <i>Actions › AI Assistant</i>, where the user reviews each suggestion before saving.",
        "<b>Nothing is saved without a person.</b> The AI only suggests. Explanations (sources, confidence) are shown and never saved."],
  who_h="Who can do what",
- who_rows=[("Administrator", "Everything, including installing functions on data models that are files of a module (FastTrack models)."),
+ who_rows=[("Administrator", "Everything, including installing functions on data models that are files of a module (for example the FastTrack models) and removing AI Functions from the server."),
            ("Data Steward", "Changes functions, tests them, adds them to tables built in EBX (Data Model Assistant)."),
            ("Business User, Requester", "Browse and test the functions, try them on the demo records, see how a function would be used on a table."),],
  who_note="Everything follows the EBX permissions of each user: a user only sees and changes what EBX allows.",
@@ -54,20 +54,22 @@ T = {
        "Each card shows what the function does, its tests, its best pass rate and the tables it is used on, with <b>Open</b>, <b>Test</b> and <b>Use on a table</b>."],
  test_h="Test a function",
  test=["On a card, click <b>Test</b> (or open the function and click <b>Test the function</b>).",
-       "Click one of the <b>Test with …</b> buttons: one per AI model configured in EBX's AI Assistant administration.",
+       "Click one of the <b>Test with …</b> buttons: the library's default test model first (GPT-6.1 Terra), then each AI model of EBX's AI Assistant administration that OpenAI still serves.",
        "The tests run four at a time; each shows its example values and turns Passed or Failed. Failed tests come first, with the AI's answer and what was expected.",
-       "Earlier runs stay on the left: compare models (for example GPT-5 mini, fast and cheap, against GPT-5, more thorough)."],
+       "Earlier runs stay on the left: compare models (for example GPT-6.1 Terra, fast and low cost, against GPT-6.2 Sol, more thorough).",
+       "<b>Try it with your own values</b>: type values as they would be on a record and click <b>Ask the AI</b>; nothing is saved. Data Stewards and administrators can keep the answer as a new test (<b>Save as a test</b>), or write one themselves. <b>Add more tests</b> opens it; <b>Review the tests</b> lists the function's tests."],
  use_h="Use it on a table",
  use=["Click <b>Use on a table</b>.",
       "<b>1. Choose the table</b>: dataspace, dataset and table from the lists, and the AI model (the one with the best test results is proposed).",
-      "<b>2. Choose the fields</b>: the function's inputs and outputs are matched with the table's fields by name; change any that is not right.",
-      "<b>3. Review and install</b>: a picture shows what the AI reads, what it is asked and what it suggests. Click <b>Install</b>."],
- use_note="<b>Tables built in EBX</b> (Data Model Assistant): the function is active at once. <b>Tables of a module</b> (FastTrack models, files on the server): only an administrator installs; in development mode the data model is reloaded at once, otherwise at the next restart of EBX. A copy of the previous file is always kept.",
+      "<b>2. Choose the fields</b>: the function is generic, so its inputs and outputs are matched with the table's fields by name; change any that is not right. Optional ones can be left on <i>Not used on this table</i>: the AI is then not asked about them. Some functions also have a setting for the table (for example the language to translate into).",
+      "<b>3. Review and install</b>: a picture shows what the AI reads, what it is asked and what it suggests. Click <b>Install</b>.",
+      "Or click <b>Download a package for the data model administrator</b>, when the data model must not be changed from this screen (SaaS, a read-only module, a change process): nothing is changed on the server. For a Data Model Assistant model, the package is the model's own export with the function added to its AI Assistant file: the administrator imports it (data model <i>Actions › Import data model › From a local document</i>) and publishes. For a model in a module, the package holds the XSD and its files with the AI Assistant file updated, and a README saying where it goes."],
+ use_note="<b>Tables built in EBX</b> (Data Model Assistant): the function is active at once. <b>Tables of a module</b> (files on the server, for example the FastTrack models): only an administrator installs; in development mode the data model is reloaded at once, otherwise at the next restart of EBX. A copy of the previous file is always kept.",
  rec_h="On a record",
  rec=["Open a record of the table, then <b>Actions › AI Assistant</b>.",
       "Choose the function's tab and click <b>Execute</b>: the suggestions appear in yellow, with the AI's explanations below.",
       "Keep, change or revert each suggestion, then <b>Save</b>. Nothing is written until you save.",
-      "A function runs only when the fields it reads are filled in on the record."],
+      "A function runs only when the fields it requires are filled in on the record."],
  rec_note="Try it on the demo data first: the perspective's <b>Try on demo data</b> section has Organizations, Items, Persons and Notes with the functions already installed.",
  fn_h="The functions", fn_cols=["#", "Function", "What it does"],
  adm_h="For administrators",
@@ -75,7 +77,10 @@ T = {
       "<b>AI key for the tests</b>: the tests call OpenAI with the key in the file named in the library's Settings (by default <code>openai-license.txt</code> in the EBX home). The key is never stored in EBX.",
       "<b>Who may change the library</b>: administrators and Data Stewards. Other roles: <code>-Debx.aifunctions.editors=Steward,OtherRole</code>.",
       "<b>Turning parts off</b>: <code>-Debx.aifunctions.perspective=false</code> (no perspective), <code>-Debx.aifunctions.grantDataspace=false</code> (no dataspace permissions).",
-      "<b>Every change to a data model file</b> is logged in <code>&lt;EBX home&gt;/ai-functions/changes.log</code>, with a copy of the file before the change in <code>ai-functions/backups</code>."],
+      "<b>Every change to a data model file</b> is logged in <code>&lt;EBX home&gt;/ai-functions/changes.log</code>, with a copy of the file before the change in <code>ai-functions/backups</code>.",
+      "<b>Log</b>: the module writes what it sets up and what it changes in <code>&lt;EBX home&gt;/ai-functions/ai-functions.log</code> and in EBX's <code>kernel.log</code> (lines starting with <code>[ai-functions]</code>).",
+      "<b>AI models</b>: the functions use the models of <i>Administration › AI Assistants administration</i>. When OpenAI retires a model (GPT-5 and GPT-5 mini in December 2026), choose a current one there; a model EBX does not list is entered with <i>LLM type › [custom]</i>, then Save, then <i>LLM custom type</i>.",
+      "<b>Uninstall</b>, two steps: open <b>Settings › Remove from this server</b> (administrators) and click <b>Remove AI Functions from this server</b>; it removes the AI Functions dataspace, the perspective, the module's forms and explorer and its access rows. Then delete <code>ebx-ai-functions.war</code> from Tomcat's <code>webapps</code>. Functions already installed on your tables stay and keep working."],
 ),
 "fr": dict(
  lang="fr", title="Fonctions IA — guide de l'utilisateur",
@@ -87,7 +92,7 @@ T = {
        "<b>Ajoutées à vos tables en trois étapes.</b> Choisir la table, vérifier les champs, installer. La fonction apparaît alors dans <i>Actions › Assistant IA</i> de l'enregistrement, où l'utilisateur vérifie chaque suggestion avant d'enregistrer.",
        "<b>Rien n'est enregistré sans une personne.</b> L'IA ne fait que suggérer. Les explications (sources, confiance) sont affichées et jamais enregistrées."],
  who_h="Qui peut faire quoi",
- who_rows=[("Administrateur", "Tout, y compris installer des fonctions sur les modèles de données qui sont des fichiers d'un module (modèles FastTrack)."),
+ who_rows=[("Administrateur", "Tout, y compris installer des fonctions sur les modèles de données qui sont des fichiers d'un module (par exemple les modèles FastTrack) et retirer AI Functions du serveur."),
            ("Data Steward", "Modifie les fonctions, les teste, les ajoute aux tables construites dans EBX (Data Model Assistant)."),
            ("Utilisateur métier, Demandeur", "Consulte et teste les fonctions, les essaie sur les données de démonstration, voit comment une fonction serait utilisée sur une table."),],
  who_note="Tout suit les permissions EBX de chaque utilisateur : il ne voit et ne modifie que ce qu'EBX autorise.",
@@ -98,15 +103,17 @@ T = {
        "Chaque carte montre ce que fait la fonction, ses tests, son meilleur taux de réussite et les tables qui l'utilisent, avec <b>Ouvrir</b>, <b>Tester</b> et <b>Utiliser sur une table</b>."],
  test_h="Tester une fonction",
  test=["Sur une carte, cliquez <b>Tester</b> (ou ouvrez la fonction et cliquez <b>Tester la fonction</b>).",
-       "Cliquez un des boutons <b>Tester avec …</b> : un par modèle d'IA configuré dans l'administration de l'assistant IA d'EBX.",
+       "Cliquez un des boutons <b>Tester avec …</b> : d'abord le modèle de test par défaut de la bibliothèque (GPT-6.1 Terra), puis chaque modèle d'IA de l'administration de l'assistant IA d'EBX encore servi par OpenAI.",
        "Les tests tournent quatre à la fois ; chacun affiche ses valeurs d'exemple et passe à Réussi ou Échoué. Les tests échoués viennent en premier, avec la réponse de l'IA et la réponse attendue.",
-       "Les exécutions précédentes restent à gauche : comparez les modèles (par exemple GPT-5 mini, rapide et peu coûteux, et GPT-5, plus approfondi)."],
+       "Les exécutions précédentes restent à gauche : comparez les modèles (par exemple GPT-6.1 Terra, rapide et peu coûteux, et GPT-6.2 Sol, plus approfondi).",
+       "<b>Essayer avec vos propres valeurs</b> : tapez des valeurs comme sur un enregistrement et cliquez <b>Ask the AI</b> ; rien n'est enregistré. Les Data Stewards et administrateurs peuvent garder la réponse comme nouveau test (<b>Save as a test</b>), ou en écrire un eux-mêmes. <b>Add more tests</b> l'ouvre ; <b>Review the tests</b> liste les tests de la fonction."],
  use_h="L'utiliser sur une table",
  use=["Cliquez <b>Utiliser sur une table</b>.",
       "<b>1. Choisir la table</b> : espace de données, jeu de données et table dans les listes, et le modèle d'IA (celui qui a les meilleurs résultats de tests est proposé).",
-      "<b>2. Choisir les champs</b> : les entrées et sorties de la fonction sont associées aux champs de la table par leur nom ; changez celles qui ne conviennent pas.",
-      "<b>3. Vérifier et installer</b> : un schéma montre ce que l'IA lit, ce qu'on lui demande et ce qu'elle suggère. Cliquez <b>Installer</b>."],
- use_note="<b>Tables construites dans EBX</b> (Data Model Assistant) : la fonction est active tout de suite. <b>Tables d'un module</b> (modèles FastTrack, fichiers sur le serveur) : seul un administrateur installe ; en mode développement le modèle est rechargé aussitôt, sinon au prochain redémarrage d'EBX. Une copie du fichier précédent est toujours gardée.",
+      "<b>2. Choisir les champs</b> : la fonction est générique, ses entrées et sorties sont donc associées aux champs de la table par leur nom ; changez celles qui ne conviennent pas. Les facultatives peuvent rester sur <i>Not used on this table</i> : l'IA n'est alors pas interrogée à leur sujet. Certaines fonctions ont aussi un réglage pour la table (par exemple la langue de traduction).",
+      "<b>3. Vérifier et installer</b> : un schéma montre ce que l'IA lit, ce qu'on lui demande et ce qu'elle suggère. Cliquez <b>Installer</b>.",
+      "Ou cliquez <b>Download a package for the data model administrator</b> quand le modèle de données ne doit pas être modifié depuis cet écran (SaaS, module en lecture seule, processus de changement) : rien n'est modifié sur le serveur. Pour un modèle de l'assistant de modèles de données, le paquet est l'export du modèle avec la fonction ajoutée à son fichier d'assistant IA : l'administrateur l'importe (modèle de données <i>Actions › Importer un modèle de données › Depuis un document local</i>) puis le publie. Pour un modèle dans un module, le paquet contient le XSD et ses fichiers avec le fichier d'assistant IA à jour, et un README qui dit où il va."],
+ use_note="<b>Tables construites dans EBX</b> (Data Model Assistant) : la fonction est active tout de suite. <b>Tables d'un module</b> (fichiers sur le serveur, par exemple les modèles FastTrack) : seul un administrateur installe ; en mode développement le modèle est rechargé aussitôt, sinon au prochain redémarrage d'EBX. Une copie du fichier précédent est toujours gardée.",
  rec_h="Sur un enregistrement",
  rec=["Ouvrez un enregistrement de la table, puis <b>Actions › Assistant IA</b>.",
       "Choisissez l'onglet de la fonction et cliquez <b>Exécuter</b> : les suggestions apparaissent en jaune, avec les explications de l'IA en dessous.",
@@ -119,7 +126,10 @@ T = {
       "<b>Clé d'IA pour les tests</b> : les tests appellent OpenAI avec la clé du fichier indiqué dans les Réglages de la bibliothèque (par défaut <code>openai-license.txt</code> dans l'EBX home). La clé n'est jamais stockée dans EBX.",
       "<b>Qui peut modifier la bibliothèque</b> : les administrateurs et les Data Stewards. Autres rôles : <code>-Debx.aifunctions.editors=Steward,AutreRole</code>.",
       "<b>Désactiver des parties</b> : <code>-Debx.aifunctions.perspective=false</code> (pas de perspective), <code>-Debx.aifunctions.grantDataspace=false</code> (pas de permissions sur l'espace de données).",
-      "<b>Chaque modification d'un fichier de modèle</b> est tracée dans <code>&lt;EBX home&gt;/ai-functions/changes.log</code>, avec une copie du fichier avant modification dans <code>ai-functions/backups</code>."],
+      "<b>Chaque modification d'un fichier de modèle</b> est tracée dans <code>&lt;EBX home&gt;/ai-functions/changes.log</code>, avec une copie du fichier avant modification dans <code>ai-functions/backups</code>.",
+      "<b>Journal</b> : le module écrit ce qu'il installe et modifie dans <code>&lt;EBX home&gt;/ai-functions/ai-functions.log</code> et dans le <code>kernel.log</code> d'EBX (lignes commençant par <code>[ai-functions]</code>).",
+      "<b>Modèles d'IA</b> : les fonctions utilisent les modèles de <i>Administration › Administration des assistants IA</i>. Quand OpenAI retire un modèle (GPT-5 et GPT-5 mini en décembre 2026), choisissez-en un actuel ; un modèle qu'EBX ne liste pas se saisit avec <i>LLM type › [custom]</i>, Enregistrer, puis <i>LLM custom type</i>.",
+      "<b>Désinstaller</b>, en deux étapes : ouvrez <b>Réglages › Retirer de ce serveur</b> (administrateurs) et cliquez <b>Remove AI Functions from this server</b> ; cela supprime l'espace de données AI Functions, la perspective, les formulaires et l'explorateur du module et ses lignes d'accès. Supprimez ensuite <code>ebx-ai-functions.war</code> du dossier <code>webapps</code> de Tomcat. Les fonctions déjà installées sur vos tables restent et continuent de fonctionner."],
 )}
 
 
@@ -153,19 +163,31 @@ def page(lang, functions):
 
 
 def functions_md(functions):
+    def name(x, key):
+        return x if isinstance(x, str) else x[key]
+
+    def need(x):
+        return isinstance(x, str) or x.get("required", True)
+
+    def names(items, key):
+        return ", ".join(name(i, key) + ("" if need(i) else " (optional)") for i in items) or "—"
+
     out = ["# The functions", "", "Generated from the function pack by tools/build_guide.py; do not edit by hand.", "",
-           "Every function reads only the fields it cannot work without (the AI Assistant runs a function only when all of them are filled), "
-           "names each field it fills in its instructions, and comes with four to six tests.", ""]
+           "Each function is generic: it reads and fills in named values, and **Use on a table** matches them to the fields of your table. "
+           "A required value must be filled in on the record (the AI Assistant runs a function only when every field it reads is filled in); "
+           "an optional one is used only when your table has a field for it. Settings are chosen once per table. "
+           "Every function comes with four to eight tests.", ""]
     for cat in ORDER:
         fs = [f for f in functions if f["category"] == cat]
         if not fs:
             continue
-        out += [f"## {CAT['en'][cat]}", "", "| # | Function | Reads | Fills in | Explains (not saved) | Tests |", "|---|---|---|---|---|---|"]
+        out += [f"## {CAT['en'][cat]}", "", "| # | Function | Reads | Fills in | Explains (not saved) | Settings | Tests |", "|---|---|---|---|---|---|---|"]
         for f in fs:
-            reads = ", ".join(i["alias"] for i in f["inputs"])
-            fills = ", ".join(f["outputs"])
+            reads = names(f["inputs"], "alias")
+            fills = names(f["outputs"], "field")
             explains = ", ".join(v["id"] for v in f.get("virtualOutputs", [])) or "—"
-            out.append(f"| {f['number']} | **{f['name']}** — {f['description']} | {reads} | {fills} | {explains} | {len(f.get('testCases', []))} |")
+            settings = ", ".join(f"{s['alias']} (default {s['default']})" for s in f.get("settings", [])) or "—"
+            out.append(f"| {f['number']} | **{f['name']}** — {f['description']} | {reads} | {fills} | {explains} | {settings} | {len(f.get('testCases', []))} |")
         out.append("")
     return "\n".join(out)
 

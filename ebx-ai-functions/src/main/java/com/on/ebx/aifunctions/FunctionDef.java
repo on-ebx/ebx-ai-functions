@@ -24,6 +24,10 @@ final class FunctionDef
 		final String label;
 		final String dataType;
 		final int order;
+		/** Inputs and outputs: false when the function also works without it (a table may have no such field). */
+		final boolean required;
+		/** Settings (VIRTUAL_INPUT): the value used when the table's own choice is empty. */
+		final String defaultValue;
 
 		Slot(final Adaptation pRecord)
 		{
@@ -35,6 +39,27 @@ final class FunctionDef
 			this.dataType = type == null ? "xs:string" : type;
 			final Object o = pRecord.get(AIFunctionsPaths.field("order"));
 			this.order = o instanceof Integer ? ((Integer) o).intValue() : 999;
+			this.required = !"OPTIONAL".equals(Slot.value(pRecord, "need"));
+			final Object d = Slot.value(pRecord, "defaultValue");
+			this.defaultValue = d == null ? null : d.toString();
+		}
+
+		/** A field of the slot, or null when the library's model is older than this module (no such field yet). */
+		private static Object value(final Adaptation pRecord, final String pField)
+		{
+			return pRecord.getContainerTable().getTableOccurrenceRootNode().getNode(AIFunctionsPaths.field(pField)) == null ? null : pRecord.get(AIFunctionsPaths.field(pField));
+		}
+
+		/** A setting of the function, chosen once per table (for example the target language), not read from the record. */
+		boolean isSetting()
+		{
+			return "VIRTUAL_INPUT".equals(this.role);
+		}
+
+		/** Key of a setting's value in the field mapping of a table. */
+		String mappingKey()
+		{
+			return this.slotId;
 		}
 
 		boolean isInput()
@@ -126,6 +151,20 @@ final class FunctionDef
 		for (final Slot s : this.slots)
 		{
 			if (s.isVirtualOutput())
+			{
+				list.add(s);
+			}
+		}
+		return list;
+	}
+
+	/** Settings chosen per table (VIRTUAL_INPUT slots). */
+	List<Slot> settings()
+	{
+		final List<Slot> list = new ArrayList<>();
+		for (final Slot s : this.slots)
+		{
+			if (s.isSetting())
 			{
 				list.add(s);
 			}

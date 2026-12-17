@@ -80,6 +80,12 @@ final class Html
 	{
 	}
 
+	/** The reverse of {@link #esc} for the five XML entities (labels read back from an XML file). */
+	static String unesc(final String pText)
+	{
+		return pText == null ? null : pText.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'").replace("&amp;", "&");
+	}
+
 	static String esc(final String pText)
 	{
 		if (pText == null)

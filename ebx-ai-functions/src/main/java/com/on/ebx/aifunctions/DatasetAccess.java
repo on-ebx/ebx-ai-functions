@@ -28,7 +28,7 @@ import com.orchestranetworks.service.ValueContextForUpdate;
  * each profile that has none; an existing rule is never changed.
  *
  * <ul>
- * <li>AI Function Library: editors (administrator and {@link LibraryAccess#editorRoles()}) read-write; others read-only,
+ * <li>AI Function Library: administrators and editors ({@link LibraryAccess#editorRoles()}) read-write; others read-only,
  * no creation or deletion. Test runs are recorded by the module itself.</li>
  * <li>AI Function Demo: read-write for every profile, so anyone can try the functions on the demo records.</li>
  * </ul>
@@ -101,14 +101,21 @@ final class DatasetAccess
 			public void execute(final ProcedureContext pContext) throws Exception
 			{
 				pContext.setAllPrivileges(true);
+				// Administrators get a rule too: on a dataset, EBX resolves the rules of the profiles a user has, and an
+				// administrator who is also, say, a Business User would otherwise get that profile's read-only rule.
+				final java.util.Set<String> profiles = new java.util.LinkedHashSet<>();
+				profiles.add("Badministrator");
 				for (final JsonNode p : pProfiles)
 				{
-					final String profile = p.asText();
-					if (profile.isEmpty() || "Badministrator".equals(profile) || DatasetAccess.hasRule(table, profile))
+					profiles.add(p.asText());
+				}
+				for (final String profile : profiles)
+				{
+					if (profile.isEmpty() || DatasetAccess.hasRule(table, profile))
 					{
 						continue;
 					}
-					final boolean writes = pEveryoneWrites
+					final boolean writes = pEveryoneWrites || "Badministrator".equals(profile)
 						|| profile.startsWith("R") && LibraryAccess.editorRoles().contains(profile.substring(1));
 					final ValueContextForUpdate row = pContext.getContextForNewOccurrence(table);
 					row.setValue(profile, Path.parse("./profile"));

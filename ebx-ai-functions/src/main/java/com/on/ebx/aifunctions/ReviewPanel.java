@@ -1,5 +1,7 @@
 package com.on.ebx.aifunctions;
 
+import com.onwbp.adaptation.Adaptation;
+
 import java.text.SimpleDateFormat;
 import java.util.Locale;
 
@@ -224,12 +226,14 @@ final class ReviewPanel
 		else
 		{
 			h.append(Html.banner("info", "<b>Ready to install.</b> Check what the function will do on the " + Html.esc(table)
-				+ " table, then install it. Nothing has been changed yet."));
+				+ " table, then install it. Nothing has been changed yet."
+				+ (pA.merge != null && pA.merge.adopted ? " A function of the same name is already on this table: installing replaces it and keeps its number." : "")));
 		}
 		// actions
 		if (pA.problems.isEmpty())
 		{
-			final boolean allowed = pA.isDma() || admin;
+			final boolean writable = pA.isDma() || pA.moduleFilesWritable();
+			final boolean allowed = pA.isDma() || admin && writable;
 			h.append("<div class='card'><div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap'>");
 			final String installJs = pA.isDma() ? "aifInstall();" : "aifClick('" + ReviewPanel.INSTALL + "');";
 			final String removeJs = pA.isDma() ? "aifRemove();" : "aifClick('" + ReviewPanel.REMOVE + "');";
@@ -250,11 +254,18 @@ final class ReviewPanel
 				h.append("<button type='button' class='btn danger' id='aif_rm'").append(allowed ? "" : " disabled").append(" onclick=\"if(this.dataset.c){")
 					.append(removeJs).append("}else{this.dataset.c='1';this.textContent='Click again to remove';}\">Remove from the table</button>");
 			}
+			h.append("<button type='button' class='btn' id='aif_pkg' onclick='aifPkg()' title='Nothing is changed on the server: an administrator imports the package'>")
+				.append("Download a package for the data model administrator</button>");
 			h.append("<span class='small muted'>");
-			if (!allowed)
+			if (!writable)
+			{
+				h.append("The files of this data model cannot be changed on this server (").append(Html.esc(pA.target.modelDescription()))
+					.append(", read-only, as on SaaS): download the package and give it to the data model administrator.");
+			}
+			else if (!allowed)
 			{
 				h.append("This data model is a file in a module: only an EBX administrator can install, update or remove functions on it. "
-					+ "Ask an administrator to open this page.");
+					+ "Ask an administrator to open this page, or download the package for them.");
 			}
 			else if (pA.isDma())
 			{
@@ -267,7 +278,7 @@ final class ReviewPanel
 					.append("Installing writes the data model's AI Assistant file (a copy of the previous file is kept)")
 					.append(AIFunctionsPaths.developmentMode() ? " and reloads the data model at once." : "; EBX uses it after its next restart.");
 			}
-			h.append("</span></div><div id='aif_log' class='log'></div></div>");
+			h.append("</span></div><div id='aif_log' class='log'></div><div id='aif_pkgdone'></div></div>");
 		}
 		// what and where
 		h.append("<div class='card'><h2>").append(Html.esc(pA.function.name)).append("</h2><p class='lead' style='margin-bottom:8px'>")
@@ -278,9 +289,17 @@ final class ReviewPanel
 		h.append("<div class='flow'><div class='step'><h4>The AI reads</h4>");
 		for (final FunctionDef.Slot s : pA.function.inputs())
 		{
-			h.append(ReviewPanel.item(pA, s, "in"));
+			if (s.required || AssistantXml.used(s, pA.mapping))
+			{
+				h.append(ReviewPanel.item(pA, s, "in"));
+			}
 		}
-		h.append("<div class='small muted'>These fields must be filled in on the record.</div></div><div class='arrow'>→</div>");
+		for (final FunctionDef.Slot s : pA.function.settings())
+		{
+			h.append("<div class='item'><b>").append(Html.esc(AssistantXml.setting(s, pA.mapping))).append("</b><span>")
+				.append(Html.esc(Labels.of(s))).append(" (setting for this table)</span></div>");
+		}
+		h.append("<div class='small muted'>These fields should be filled in on the record.</div></div><div class='arrow'>→</div>");
 		h.append("<div class='step'><h4>What it asks the AI</h4><div style='margin:0 0 8px'>").append(Html.chip("", llm.display()))
 			.append(Labels.modelHint(llm.model).isEmpty() ? "" : "<span class='small muted'>" + Html.esc(Labels.modelHint(llm.model)) + "</span>")
 			.append("</div><div class='prompt'>").append(Html.esc(AssistantXml.prompt(pA.function, pA.mapping, pA.target)))
@@ -288,7 +307,10 @@ final class ReviewPanel
 		h.append("<div class='step'><h4>It suggests</h4>");
 		for (final FunctionDef.Slot s : pA.function.outputs())
 		{
-			h.append(ReviewPanel.item(pA, s, "out"));
+			if (s.required || AssistantXml.used(s, pA.mapping))
+			{
+				h.append(ReviewPanel.item(pA, s, "out"));
+			}
 		}
 		if (!pA.function.virtualOutputs().isEmpty())
 		{
@@ -306,7 +328,7 @@ final class ReviewPanel
 			int n = 0;
 			for (final AssistantXml.Existing e : pA.merge.existing)
 			{
-				if (!e.ours)
+				if (!e.ours && (e.tablePath == null || e.tablePath.equals(pA.target.tablePath)))
 				{
 					h.append(n++ == 0 ? "" : " ").append(Html.chip("", e.label));
 				}
@@ -328,11 +350,13 @@ final class ReviewPanel
 		pWriter.add(h.toString());
 		pWriter.addJS(Html.JS);
 		pWriter.addJS(ReviewPanel.js(pA));
-	}
-
-	private static String moduleNote()
-	{
-		return ".";
+		if (pA.problems.isEmpty())
+		{
+			final Adaptation bindingRecord = pA.record;
+			final String url = pWriter.getURLForAjaxRequest((pContext, pResponse) -> pResponse.getWriter()
+				.add(ReviewPanel.packageAjax(pContext, bindingRecord)));
+			pWriter.addJS(ReviewPanel.packageJs(pA, url));
+		}
 	}
 
 	private static String when(final Assignment pA)
@@ -367,6 +391,88 @@ final class ReviewPanel
 		final String group = f.relative.contains("/") ? f.relative.substring(0, f.relative.lastIndexOf('/')).replace("/", " › ") + " › " : "";
 		return "<div class='item'><b>" + Html.esc(label) + "</b><span>" + Html.esc(group.isEmpty() ? "" : group + label)
 			+ (label.equalsIgnoreCase(own) ? "" : (group.isEmpty() ? "" : " · ") + "as " + Html.esc(own.toLowerCase(Locale.ENGLISH))) + "</span></div>";
+	}
+
+	/** The page side of "Download a package": export (data model assistant models), send, save the file. */
+	private static String packageJs(final Assignment pA, final String pUrl)
+	{
+		return "window.aifPkgUrl=" + Html.js(pUrl) + ";"
+			+ "window.aifPost=async function(url,params){var r=await fetch(url,{method:'POST',credentials:'same-origin',body:new URLSearchParams(params)});"
+			+ "var t=await r.text();var m=t.match(/<!\\[CDATA\\[([\\s\\S]*)\\]\\]>/);return m?m[1]:t;};"
+			+ "window.aifB64=function(buf){var b=new Uint8Array(buf),s='';for(var i=0;i<b.length;i+=32768){s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));}return btoa(s);};"
+			+ "window.aifSaveZip=function(name,b64){var s=atob(b64),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);"
+			+ "var u=URL.createObjectURL(new Blob([b],{type:'application/zip'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();"
+			+ "setTimeout(function(){URL.revokeObjectURL(u);a.remove();},4000);};"
+			+ "window.aifPkg=async function(){var k=document.getElementById('aif_pkg');k.disabled=true;var d=document.getElementById('aif_pkgdone');d.innerHTML='';try{var p={op:'package'};"
+			+ (pA.isDma()
+				? "aifLog('Exporting the data model with your rights in EBX…');var m=await aifModel();var e=await aifOp(m,'export_data_model',{});"
+					+ "if(!e.url)throw new Error('the export gave no download link.');var r=await fetch(e.url,{credentials:'same-origin'});"
+					+ "if(!r.ok)throw new Error('the export could not be read ('+r.status+').');p.model=m;p.zip=aifB64(await r.arrayBuffer());"
+				: "")
+			+ "aifLog('Adding the function to the AI Assistant file of the package…');var o=JSON.parse(await aifPost(aifPkgUrl,p));if(o.error)throw new Error(o.error);"
+			+ "aifSaveZip(o.name,o.zip);aifLog('Downloaded '+o.name+' ('+o.entries.length+' files).');"
+			+ "var h=document.createElement('div');h.className='banner ok';h.style.marginTop='10px';var g=document.createElement('div');g.className='grow';"
+			+ "var t=document.createElement('b');t.textContent='Package ready: '+o.name;g.appendChild(t);var q=document.createElement('div');q.className='small';q.textContent=o.howto;g.appendChild(q);"
+			+ "var f=document.createElement('div');f.className='small muted';f.textContent='Files: '+o.entries.join(', ')+'. Changed: '+o.changed+'.';g.appendChild(f);h.appendChild(g);d.appendChild(h);"
+			+ "}catch(x){aifLog('Stopped: '+x.message,true);}k.disabled=false;};";
+	}
+
+	/** Builds the package (server side). Answers JSON: name, zip (base64), entries, changed, howto; or error. */
+	private static String packageAjax(final com.orchestranetworks.userservice.UserServiceAjaxContext pContext, final Adaptation pBinding)
+	{
+		final ObjectNode out = AIFunctionsInstaller.MAPPER.createObjectNode();
+		try
+		{
+			if (!"package".equals(pContext.getParameter("op")))
+			{
+				throw new IllegalArgumentException("Unknown request.");
+			}
+			final Assignment a = Assignment.load(pBinding, pContext.getRepository(), pContext.getSession().getLocale());
+			if (a.failure != null)
+			{
+				throw new IllegalStateException(a.failure);
+			}
+			if (!a.problems.isEmpty())
+			{
+				throw new IllegalStateException(String.join(" ", a.problems));
+			}
+			final ModelPackage.Result r;
+			if (a.isDma())
+			{
+				final String zip = pContext.getParameter("zip");
+				if (zip == null || zip.isEmpty())
+				{
+					throw new IllegalStateException("The data model export did not reach the server.");
+				}
+				r = ModelPackage.forDma(a, java.util.Base64.getDecoder().decode(zip), pContext.getParameter("model"));
+				out.put("howto", ModelPackage.howToDma(a));
+			}
+			else
+			{
+				r = ModelPackage.forModule(a, pContext.getSession().getLocale());
+				out.put("howto", "Give the package to the data model administrator: its README says where the AI Assistant file goes in the module, then the module is built and deployed.");
+			}
+			out.put("name", r.fileName);
+			out.put("zip", java.util.Base64.getEncoder().encodeToString(r.zip));
+			out.put("changed", r.assistantEntry + " (AI Assistant function " + r.functionId + (r.replaced ? ", updated" : ", added") + ")");
+			r.entries.forEach(out.putArray("entries")::add);
+			try
+			{
+				final String status = a.status == null || a.status.matches("DRAFT|PREVIEWED|REMOVED|FAILED|EXPORTED") ? "EXPORTED" : a.status;
+				a.update(pContext.getSession(), status, a.installedId, "Package " + r.fileName + " prepared for the data model administrator (AI Assistant function "
+					+ r.functionId + " in " + r.assistantEntry + ").");
+			}
+			catch (final RuntimeException ex)
+			{
+				// a profile that may not change the library still gets the package
+			}
+		}
+		catch (final Exception ex)
+		{
+			out.removeAll();
+			out.put("error", ex.getMessage() == null ? ex.toString() : ex.getMessage());
+		}
+		return out.toString();
 	}
 
 	private static String js(final Assignment pA)

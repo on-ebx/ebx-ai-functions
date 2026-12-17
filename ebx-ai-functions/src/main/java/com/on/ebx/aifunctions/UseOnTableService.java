@@ -127,14 +127,15 @@ final class UseOnTableService implements UserService<RecordEntitySelection>, Rev
 		h.append("<div class='card'><div class='small'><b>This function reads</b> ");
 		for (final FunctionDef.Slot s : pFn.inputs())
 		{
-			h.append(Html.chip("in", Labels.of(s)));
+			h.append(Html.chip("in", Labels.of(s) + (s.required ? "" : " (optional)")));
 		}
 		h.append(" <b style='margin-left:10px'>and fills in</b> ");
 		for (final FunctionDef.Slot s : pFn.outputs())
 		{
-			h.append(Html.chip("out", Labels.of(s)));
+			h.append(Html.chip("out", Labels.of(s) + (s.required ? "" : " (optional)")));
 		}
-		h.append("<div class='muted' style='margin-top:4px'>Pick a table that has fields like these; you match them in the next step.</div></div></div>");
+		h.append("<div class='muted' style='margin-top:4px'>The function is generic: pick a table that has fields like these; you match them in the next step. "
+			+ "Optional ones are used only when your table has such a field.</div></div></div>");
 		h.append("<div class='card'><h3 style='margin-top:0'>Which table should get this function?</h3><div class='grid3'>");
 		h.append("<div class='field'><label for='aif_ds'>Dataspace</label><select class='in' id='aif_ds' name='aif_ds' onchange='aifSpace()'>")
 			.append("<option value=''>Choose a dataspace</option>");
@@ -211,24 +212,28 @@ final class UseOnTableService implements UserService<RecordEntitySelection>, Rev
 	}
 
 	/** The model proposed: the one whose tests all passed, fastest first; else the first configured. */
+	/** The fastest model whose tests all passed, else the fastest one OpenAI still serves, else the first one. */
 	private static String preferred(final List<Labels.Llm> pLlms, final Map<String, String> pResults)
 	{
-		for (final String speed : new String[] { "-mini", "4o", "" })
+		for (final String speed : new String[] { "-luna", "-terra", "-mini", "4o", "" })
 		{
 			for (final Labels.Llm l : pLlms)
 			{
 				final String r = l.model == null ? null : pResults.get(l.model);
-				if (r != null && l.model.contains(speed) && r.matches("(\\d+) of \\1 passed"))
+				if (r != null && !Labels.retired(l.model) && l.model.contains(speed) && r.matches("(\\d+) of \\1 passed"))
 				{
 					return l.id;
 				}
 			}
 		}
-		for (final Labels.Llm l : pLlms)
+		for (final String speed : new String[] { "-terra", "-luna", "-mini", "4o", "" })
 		{
-			if (l.model != null && l.model.endsWith("-mini"))
+			for (final Labels.Llm l : pLlms)
 			{
-				return l.id;
+				if (l.model != null && !Labels.retired(l.model) && l.model.contains(speed))
+				{
+					return l.id;
+				}
 			}
 		}
 		return pLlms.isEmpty() ? "" : pLlms.get(0).id;
@@ -264,22 +269,35 @@ final class UseOnTableService implements UserService<RecordEntitySelection>, Rev
 		for (final boolean inputs : new boolean[] { true, false })
 		{
 			h.append("<tr><td colspan='2' style='background:#fafafa;font-weight:600;color:#475467'>")
-				.append(inputs ? "Read by the AI — must be filled in on the record" : "Filled in by the AI — the user reviews each suggestion").append("</td></tr>");
+				.append(inputs ? "Read by the AI" : "Filled in by the AI — the user reviews each suggestion").append("</td></tr>");
 			for (final FunctionDef.Slot slot : inputs ? pFn.inputs() : pFn.outputs())
 			{
 				final String chosen = this.mapping.getOrDefault(slot.slotId, "");
-				h.append("<tr><td><b>").append(Html.esc(Labels.of(slot))).append("</b></td><td><select class='in' style='min-width:340px' name='aif_map_")
-					.append(Html.esc(slot.slotId)).append("'><option value=''>Choose a field</option>");
+				h.append("<tr><td><b>").append(Html.esc(Labels.of(slot))).append("</b>")
+					.append(slot.required ? "" : " <span class='small muted'>optional</span>").append("</td><td><select class='in' style='min-width:340px' name='aif_map_")
+					.append(Html.esc(slot.slotId)).append("'><option value=''>").append(slot.required ? "Choose a field" : "Not used on this table").append("</option>");
 				for (final TargetTable.Field f : this.target.fields.values())
 				{
 					h.append("<option value='").append(Html.esc(f.path)).append("'").append(f.path.equals(chosen) ? " selected" : "").append(">")
 						.append(Html.esc(UseOnTableService.fieldLabel(f))).append("</option>");
 				}
-				h.append("</select>").append(chosen.isEmpty() ? " <span class='warn small'>No matching field found: choose one</span>" : "").append("</td></tr>");
+				h.append("</select>").append(chosen.isEmpty() && slot.required ? " <span class='warn small'>No matching field found: choose one</span>" : "").append("</td></tr>");
 				first = false;
 			}
 		}
 		h.append("</table>");
+		h.append("<p class='small muted' style='margin:8px 0 0'>Fields read by the AI should be filled in on the record; an optional one left out is simply not sent to the AI.</p>");
+		if (!pFn.settings().isEmpty())
+		{
+			h.append("<h3>Settings for this table</h3><table class='t'>");
+			for (final FunctionDef.Slot s : pFn.settings())
+			{
+				final String v = this.mapping.getOrDefault(s.mappingKey(), "");
+				h.append("<tr><td style='width:34%'><b>").append(Html.esc(Labels.of(s))).append("</b></td><td><input class='in' style='min-width:340px' name='aif_set_")
+					.append(Html.esc(s.slotId)).append("' value='").append(Html.esc(v.isEmpty() && s.defaultValue != null ? s.defaultValue : v)).append("'></td></tr>");
+			}
+			h.append("</table><p class='small muted' style='margin:6px 0 0'>Written into the instructions to the AI for this table.</p>");
+		}
 		if (!first && !pFn.virtualOutputs().isEmpty())
 		{
 			h.append("<p class='small muted' style='margin:8px 0 0'>The AI also explains its suggestions; the explanations are shown in the AI Assistant and not saved: ");
@@ -329,7 +347,7 @@ final class UseOnTableService implements UserService<RecordEntitySelection>, Rev
 			this.tableLabel = TargetPicker.label(TargetPicker.tables(this.target.dataset, pContext.getSession().getLocale()), this.tablePath);
 			final FunctionDef fn = FunctionDef.of(this.function);
 			this.mapping = this.mapping == null || this.mapping.isEmpty() ? AutoMapper.map(fn, this.target) : this.mapping;
-			if (!this.mapping.values().stream().allMatch(p -> p.isEmpty() || this.target.byPath(p) != null))
+			if (!this.mapping.entrySet().stream().allMatch(e -> e.getKey().startsWith("set.") || e.getValue().isEmpty() || this.target.byPath(e.getValue()) != null))
 			{
 				this.mapping = AutoMapper.map(fn, this.target);
 			}
@@ -354,12 +372,16 @@ final class UseOnTableService implements UserService<RecordEntitySelection>, Rev
 			{
 				chosen.put(slot.slotId, UseOnTableService.param(pContext, "aif_map_" + slot.slotId));
 			}
+			else if (slot.isSetting())
+			{
+				chosen.put(slot.mappingKey(), UseOnTableService.param(pContext, "aif_set_" + slot.slotId));
+			}
 		}
 		this.mapping = chosen;
 		final List<String> problems = AssistantXml.problems(fn, chosen, this.target);
 		if (!problems.isEmpty())
 		{
-			this.error = "Choose a field for every line.";
+			this.error = problems.stream().anyMatch(x -> x.contains("is not mapped")) ? "Choose a field for every line that is not optional." : String.join(" ", problems);
 			return null;
 		}
 		if (!Assignment.canUseOnTables(pContext.getSession(), this.function.getContainer()))

@@ -76,21 +76,19 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 	/** The models offered: those of the AI Assistant administration, else the default test model and GPT-5. */
 	static List<String> models(final com.orchestranetworks.instance.Repository pRepository, final Evaluator.Settings pSettings)
 	{
+		// the default test model always, then the models of the AI Assistant administration that OpenAI still serves
 		final List<String> models = new ArrayList<>();
+		models.add(pSettings.model);
 		for (final Labels.Llm l : Labels.llms(pRepository))
 		{
-			if (l.model != null && !l.model.isEmpty() && !models.contains(l.model))
+			if (l.model != null && !l.model.isEmpty() && !Labels.retired(l.model) && !models.contains(l.model))
 			{
 				models.add(l.model);
 			}
 		}
-		if (models.isEmpty())
+		if (models.size() == 1 && !models.contains("gpt-6.2-sol"))
 		{
-			models.add(pSettings.model);
-			if (!models.contains("gpt-5"))
-			{
-				models.add("gpt-5");
-			}
+			models.add("gpt-6.2-sol");
 		}
 		// fastest first
 		models.sort((a, b) -> Integer.compare(EvaluateService.speed(a), EvaluateService.speed(b)));
@@ -99,7 +97,8 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 
 	private static int speed(final String pModel)
 	{
-		return pModel.endsWith("-mini") || pModel.endsWith("-nano") ? 0 : pModel.startsWith("gpt-4") ? 1 : 2;
+		return pModel.endsWith("-luna") || pModel.endsWith("-nano") ? 0 : pModel.endsWith("-terra") || pModel.endsWith("-mini") ? 1
+			: pModel.startsWith("gpt-4") ? 2 : pModel.endsWith("-astra") ? 4 : 3;
 	}
 
 	private UserServiceEventOutcome run(final UserServiceEventContext pContext, final Adaptation pLibrary, final String pCode, final String pModel)
@@ -108,7 +107,7 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 		try
 		{
 			this.selectedRun = Integer.valueOf(Evaluator.start(pLibrary, pCode, pModel, pContext.getSession().getUserReference().getUserId(),
-				LoggingCategory.getKernel()));
+				ModuleLog.get()));
 		}
 		catch (final Exception ex)
 		{
@@ -125,7 +124,9 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 		final StringBuilder h = new StringBuilder(Html.STYLE).append("<div class='aif'>");
 		h.append("<p class='lead'>").append(Html.esc(fn.description)).append("</p>");
 		h.append("<div class='card'><div style='display:flex;gap:24px;flex-wrap:wrap;align-items:center'>")
-			.append("<div><b>").append(cases).append(" test").append(cases == 1 ? "" : "s").append("</b> <span class='muted'>are run with example values; each answer of the AI is checked against what we expect.</span></div>")
+			.append("<div><b>").append(cases).append(" test").append(cases == 1 ? "" : "s").append("</b> <span class='muted'>are run with example values; each answer of the AI is checked against what we expect.</span>")
+			.append(" <a href='#' onclick=\"aifOpenTry();return false\">Add more tests</a> · <a href='#' onclick=\"window.top.location.href=")
+			.append(Html.esc(Html.js(EvaluateService.testCasesUrl(pCode)))).append(";return false\">Review the tests</a></div>")
 			.append("<div>Connection to the AI: ")
 			.append(keyReady ? Html.chip("ok", "Ready") : Html.chip("ko", "Not set up")).append("</div></div>");
 		if (!keyReady)
@@ -137,6 +138,10 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 		if (this.error != null)
 		{
 			h.append(Html.banner("ko", Html.esc(this.error)));
+		}
+		if (keyReady)
+		{
+			h.append(this.tryCard(fn, pSettings));
 		}
 		final String url = pWriter.getURLForAjaxRequest(this::ajax);
 		final Integer run = this.selectedRun != null ? this.selectedRun : EvaluateService.latestRun(pLibrary, pCode);
@@ -152,7 +157,16 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 			+ "var l=document.getElementById('aif_prog');if(l)l.textContent=d+' of '+n+' tests done';"
 			+ "document.querySelectorAll('#aif_sec [data-case]').forEach(function(e){var st=(p.cases||{})[e.getAttribute('data-case')];var c=e.querySelector('.chip');"
 			+ "if(st&&aifLabels[st]&&c){c.className='chip '+aifLabels[st][0];c.textContent=aifLabels[st][1];e.className='tc'+(st==='RUNNING'?' running':st==='PASSED'?'':' fail');}});"
-			+ "},1200);};aifWatch();");
+			+ "},1200);};aifWatch();"
+			+ "window.aifOpenTry=function(){var d=document.getElementById('aif_try');if(!d)return;d.open=true;d.scrollIntoView({behavior:'smooth'});var f=d.querySelector('[data-k]');if(f)f.focus();};"
+			+ "window.aifVals=function(){var o={};document.querySelectorAll('#aif_try [data-k]').forEach(function(e){var v=e.value.trim();if(v)o[e.getAttribute('data-k')]=v;});return JSON.stringify(o);};"
+			+ "window.aifTry=async function(){var r=document.getElementById('aif_tryres'),b=document.getElementById('aif_trybtn');b.disabled=true;"
+			+ "r.innerHTML='<div class=\\'muted\\' style=\\'margin-top:10px\\'>Asking the AI…</div>';"
+			+ "try{r.innerHTML=await aifAjax(aifUrl,{op:'try',model:document.getElementById('aif_trymodel').value,inputs:aifVals()});}catch(e){r.textContent=String(e);}b.disabled=false;};"
+			+ "window.aifForm=async function(){document.getElementById('aif_tryres').innerHTML=await aifAjax(aifUrl,{op:'form'});};"
+			+ "window.aifSave=async function(){var ex={};document.querySelectorAll('#aif_tryres [data-o]').forEach(function(row){var rule=row.querySelector('select').value;"
+			+ "if(rule){var v=row.querySelector('input').value;ex[row.getAttribute('data-o')]=(rule==='NON_EMPTY'||rule==='EMPTY')?{rule:rule}:{rule:rule,value:v};}});"
+			+ "var m=document.getElementById('aif_savemsg');m.innerHTML=await aifAjax(aifUrl,{op:'save',inputs:aifVals(),expected:JSON.stringify(ex),desc:document.getElementById('aif_desc').value});};");
 	}
 
 	private void ajax(final UserServiceAjaxContext pContext, final UserServiceAjaxResponse pResponse)
@@ -168,7 +182,23 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 		{
 			// no run
 		}
-		if ("poll".equals(pContext.getParameter("op")) && run != null)
+		final String op = pContext.getParameter("op");
+		if ("try".equals(op))
+		{
+			pResponse.getWriter().add(this.tryAnswer(pContext, library, code));
+			return;
+		}
+		if ("form".equals(op))
+		{
+			pResponse.getWriter().add(this.saveForm(pContext.getSession(), library, null));
+			return;
+		}
+		if ("save".equals(op))
+		{
+			pResponse.getWriter().add(this.saveTest(pContext, library, code));
+			return;
+		}
+		if ("poll".equals(op) && run != null)
 		{
 			final Adaptation r = EvaluateService.runRecord(library, run.intValue());
 			if (r == null || !"RUNNING".equals(r.getString(AIFunctionsPaths.field("status"))))
@@ -327,7 +357,8 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 		}
 		else if (all)
 		{
-			h.append(Html.banner("ok", "<b>All " + EvaluateService.str(cases) + " tests passed.</b><div class='small'>" + stats + "</div>"));
+			h.append(Html.banner("ok", "<b>All " + EvaluateService.str(cases) + " tests passed.</b> <a href='#' onclick=\"aifOpenTry();return false\">Add more tests</a>"
+				+ "<div class='small'>" + stats + "</div>"));
 		}
 		else
 		{
@@ -466,6 +497,230 @@ final class EvaluateService implements UserService<RecordEntitySelection>
 	private static String str(final Object pValue)
 	{
 		return pValue == null ? "" : String.valueOf(pValue);
+	}
+
+	/** The library's test cases of one function, in the standard EBX table view. */
+	static String testCasesUrl(final String pCode)
+	{
+		try
+		{
+			return "/ebx-ui/ui/advanced/data/B" + AIFunctionsPaths.DATASPACE + "/" + AIFunctionsPaths.LIBRARY_DATASET + AIFunctionsPaths.TEST_CASE.format() + "?predicate="
+				+ java.net.URLEncoder.encode("./function='" + pCode.replace("'", "''") + "'", "UTF-8").replace("+", "%20");
+		}
+		catch (final java.io.UnsupportedEncodingException ex)
+		{
+			throw new IllegalStateException(ex);
+		}
+	}
+
+	/** Whether the user's EBX permissions let them add test cases (the library's Test cases table read-write). */
+	private static boolean canAddTests(final com.orchestranetworks.service.Session pSession, final Adaptation pLibrary)
+	{
+		try
+		{
+			final com.orchestranetworks.schema.SchemaNode node = pLibrary.getSchemaNode().getNode(AIFunctionsPaths.TEST_CASE);
+			return pSession.getPermissions().getNodeAccessPermission(node, pLibrary).isReadWrite();
+		}
+		catch (final RuntimeException ex)
+		{
+			return false;
+		}
+	}
+
+	/** "Try it with your own values": a field per input and setting, an AI model, and a button. */
+	private String tryCard(final FunctionDef pFn, final Evaluator.Settings pSettings)
+	{
+		final StringBuilder h = new StringBuilder("<details class='card' id='aif_try'><summary>Try it with your own values, or add a test</summary>");
+		h.append("<p class='small muted'>Type values as they would be on a record, then ask the AI. Nothing is saved, unless you keep the answer as a new test.</p>");
+		h.append("<div class='grid2'>");
+		for (final FunctionDef.Slot s : pFn.slots)
+		{
+			if (!s.isInput() && !s.isSetting())
+			{
+				continue;
+			}
+			final boolean longText = s.dataType.endsWith("text") || s.alias.toLowerCase(Locale.ROOT).matches(".*(text|description).*");
+			h.append("<div class='field'><label>").append(Html.esc(Labels.of(s))).append(s.isSetting() ? " <span class='muted'>(setting for a table)</span>"
+				: s.required ? "" : " <span class='muted'>(optional)</span>").append("</label>");
+			if (longText)
+			{
+				h.append("<textarea class='in' rows='3' style='font:inherit;padding:6px 8px;border:1px solid #d0d5dd;border-radius:6px' data-k='").append(Html.esc(s.alias)).append("'></textarea>");
+			}
+			else
+			{
+				h.append("<input class='in' data-k='").append(Html.esc(s.alias)).append("' value='").append(s.isSetting() && s.defaultValue != null ? Html.esc(s.defaultValue) : "")
+					.append("'>");
+			}
+			h.append("</div>");
+		}
+		h.append("</div><div style='margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap'><select class='in' id='aif_trymodel' style='min-width:160px'>");
+		for (final String m : EvaluateService.models(this.function.getHome().getRepository(), pSettings))
+		{
+			h.append("<option value='").append(Html.esc(m)).append("'>").append(Html.esc(Labels.model(m))).append("</option>");
+		}
+		h.append("</select><button type='button' class='btn primary' id='aif_trybtn' onclick='aifTry()'>Ask the AI</button>")
+			.append("<a href='#' class='small' onclick='aifForm();return false'>or write a test yourself</a></div><div id='aif_tryres'></div></details>");
+		return h.toString();
+	}
+
+	private static com.fasterxml.jackson.databind.node.ObjectNode inputs(final String pJson)
+	{
+		try
+		{
+			final JsonNode n = AIFunctionsInstaller.MAPPER.readTree(pJson == null || pJson.isEmpty() ? "{}" : pJson);
+			return n instanceof com.fasterxml.jackson.databind.node.ObjectNode ? (com.fasterxml.jackson.databind.node.ObjectNode) n : AIFunctionsInstaller.MAPPER.createObjectNode();
+		}
+		catch (final Exception ex)
+		{
+			return AIFunctionsInstaller.MAPPER.createObjectNode();
+		}
+	}
+
+	/** The required inputs left empty, as labels. */
+	private static List<String> missing(final FunctionDef pFn, final JsonNode pInputs)
+	{
+		final List<String> list = new ArrayList<>();
+		for (final FunctionDef.Slot s : pFn.inputs())
+		{
+			if (s.required && pInputs.path(s.alias).asText("").trim().isEmpty())
+			{
+				list.add(Labels.of(s));
+			}
+		}
+		return list;
+	}
+
+	private String tryAnswer(final UserServiceAjaxContext pContext, final Adaptation pLibrary, final String pCode)
+	{
+		final FunctionDef fn = FunctionDef.of(this.function);
+		final com.fasterxml.jackson.databind.node.ObjectNode inputs = EvaluateService.inputs(pContext.getParameter("inputs"));
+		final List<String> missing = EvaluateService.missing(fn, inputs);
+		if (!missing.isEmpty())
+		{
+			return Html.banner("warn", "Fill in " + Html.esc(String.join(", ", missing)) + " first.");
+		}
+		final Evaluator.Outcome o;
+		try
+		{
+			o = Evaluator.tryOnce(pLibrary, pCode, pContext.getParameter("model"), inputs.toString());
+		}
+		catch (final Exception ex)
+		{
+			return Html.banner("ko", Html.esc(ex.getMessage() == null ? ex.toString() : ex.getMessage()));
+		}
+		if (o.error != null)
+		{
+			return Html.banner("ko", "The AI could not answer: " + Html.esc(o.error));
+		}
+		final Map<String, String> labels = new LinkedHashMap<>();
+		for (final FunctionDef.Slot s : fn.slots)
+		{
+			labels.put(s.alias, Labels.of(s));
+		}
+		JsonNode answer;
+		try
+		{
+			answer = AIFunctionsInstaller.MAPPER.readTree(o.actual);
+		}
+		catch (final Exception ex)
+		{
+			answer = AIFunctionsInstaller.MAPPER.createObjectNode();
+		}
+		final StringBuilder h = new StringBuilder("<div class='tc' style='margin-top:12px'><div class='head'><b>The AI suggests</b><span class='small muted'>")
+			.append(Html.esc(Labels.model(pContext.getParameter("model")))).append(" · ").append(String.format(Locale.ENGLISH, "%.1f", o.latencyMs / 1000.0))
+			.append(" s").append(o.tokens > 0 ? " · " + o.tokens + " tokens" : "").append("</span></div><dl class='kv'>");
+		EvaluateService.pairs(h, o.actual, labels, "");
+		h.append("</dl></div>");
+		h.append(this.saveForm(pContext.getSession(), pLibrary, answer));
+		return h.toString();
+	}
+
+	private static final String[][] RULES = { { "", "Not checked" }, { "NORMALIZED", "is (ignoring case and spaces)" }, { "EXACT", "is exactly" },
+		{ "CONTAINS", "contains" }, { "REGEX", "matches the pattern" }, { "NON_EMPTY", "is filled in" }, { "EMPTY", "is empty" } };
+
+	/** The form that keeps values and expected answers as a new test (prefilled with the AI's answer when given). */
+	private String saveForm(final com.orchestranetworks.service.Session pSession, final Adaptation pLibrary, final JsonNode pAnswer)
+	{
+		if (!EvaluateService.canAddTests(pSession, pLibrary))
+		{
+			return "<p class='small muted' style='margin-top:10px'>Your EBX profile can try the function but not add tests: ask a Data Steward or an administrator.</p>";
+		}
+		final FunctionDef fn = FunctionDef.of(this.function);
+		final StringBuilder h = new StringBuilder("<div class='card' style='margin-top:12px;background:#fcfcfd'><h3 style='margin-top:0'>")
+			.append(pAnswer == null ? "Write a test" : "Keep this as a test").append("</h3><p class='small muted' style='margin-top:0'>")
+			.append("The test uses the values above. Say what a right answer looks like; leave a line on Not checked to ignore it.</p>")
+			.append("<div class='field' style='max-width:620px'><label for='aif_desc'>What the test checks</label><input class='in' id='aif_desc' placeholder='For example: US address, missing postal code'></div>")
+			.append("<table class='t' style='margin-top:10px'><tr><th style='width:30%'>Answer</th><th style='width:30%'>Right when it</th><th>Value</th></tr>");
+		final List<FunctionDef.Slot> outs = new ArrayList<>(fn.outputs());
+		outs.addAll(fn.virtualOutputs());
+		for (final FunctionDef.Slot s : outs)
+		{
+			final String got = pAnswer == null ? "" : pAnswer.path(s.alias).isValueNode() ? pAnswer.path(s.alias).asText("") : "";
+			// only what the AI filled in is checked at first: an empty answer is often just a field the test does not care about
+			final String rule = pAnswer == null || s.isVirtualOutput() || got.isEmpty() ? "" : "NORMALIZED";
+			h.append("<tr data-o='").append(Html.esc(s.alias)).append("'><td><b>").append(Html.esc(Labels.of(s))).append("</b>")
+				.append(s.isVirtualOutput() ? " <span class='small muted'>explanation</span>" : "").append("</td><td><select class='in' style='min-width:0;width:100%'>");
+			for (final String[] r : EvaluateService.RULES)
+			{
+				h.append("<option value='").append(r[0]).append("'").append(r[0].equals(rule) ? " selected" : "").append(">").append(r[1]).append("</option>");
+			}
+			h.append("</select></td><td><input class='in' style='width:100%' value='").append(Html.esc(got)).append("'></td></tr>");
+		}
+		h.append("</table><div style='margin-top:10px'><button type='button' class='btn primary' onclick='aifSave()'>Save as a test</button><span id='aif_savemsg'></span></div></div>");
+		return h.toString();
+	}
+
+	private String saveTest(final UserServiceAjaxContext pContext, final Adaptation pLibrary, final String pCode)
+	{
+		final FunctionDef fn = FunctionDef.of(this.function);
+		final com.fasterxml.jackson.databind.node.ObjectNode inputs = EvaluateService.inputs(pContext.getParameter("inputs"));
+		final com.fasterxml.jackson.databind.node.ObjectNode expected = EvaluateService.inputs(pContext.getParameter("expected"));
+		final List<String> missing = EvaluateService.missing(fn, inputs);
+		if (!missing.isEmpty())
+		{
+			return Html.banner("warn", "Fill in " + Html.esc(String.join(", ", missing)) + " above first.");
+		}
+		if (expected.size() == 0)
+		{
+			return Html.banner("warn", "Say for at least one answer what is right (Right when it…).");
+		}
+		final java.util.Iterator<Map.Entry<String, JsonNode>> it = expected.fields();
+		while (it.hasNext())
+		{
+			final Map.Entry<String, JsonNode> e = it.next();
+			if ("REGEX".equals(e.getValue().path("rule").asText()))
+			{
+				try
+				{
+					java.util.regex.Pattern.compile(e.getValue().path("value").asText(""));
+				}
+				catch (final RuntimeException ex)
+				{
+					return Html.banner("warn", "The pattern for " + Html.esc(e.getKey()) + " is not valid: " + Html.esc(ex.getMessage()));
+				}
+			}
+		}
+		final String desc = pContext.getParameter("desc") == null ? "" : pContext.getParameter("desc").trim();
+		// not "<code>-...": a newer library replaces only its own tests
+		final String id = "my-" + pCode + "-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date());
+		final com.orchestranetworks.service.ProcedureResult result = com.orchestranetworks.service.ProgrammaticService
+			.createForSession(pContext.getSession(), pLibrary.getHome()).execute(pProcedure -> {
+				final AdaptationTable table = pLibrary.getTable(AIFunctionsPaths.TEST_CASE);
+				final com.orchestranetworks.service.ValueContextForUpdate v = pProcedure.getContextForNewOccurrence(table);
+				v.setValue(id, AIFunctionsPaths.field("id"));
+				v.setValue(pCode, AIFunctionsPaths.field("function"));
+				v.setValue(desc.isEmpty() ? "Added by " + pContext.getSession().getUserReference().getUserId() : desc, AIFunctionsPaths.field("description"));
+				v.setValue(inputs.toString(), AIFunctionsPaths.field("inputs"));
+				v.setValue(expected.toString(), AIFunctionsPaths.field("expected"));
+				v.setValue(Boolean.TRUE, AIFunctionsPaths.field("enabled"));
+				pProcedure.doCreateOccurrence(v, table);
+			});
+		if (result.hasFailed())
+		{
+			return Html.banner("ko", "Not saved: " + Html.esc(result.getExceptionFullMessage(Locale.ENGLISH)));
+		}
+		Stats.refresh(pLibrary, Evaluator.systemSessionOr(pContext.getSession()), ModuleLog.get());
+		return " <span class='ok'>Saved as test " + Html.esc(id) + ". It runs with the others at the next <b>Test with …</b>.</span>";
 	}
 
 	@Override

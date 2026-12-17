@@ -137,17 +137,18 @@
         "type": "grid",
         "id": "io",
         "title": {
-         "en-US": "What it reads and fills in",
-         "fr-FR": "Ce qu'elle lit et remplit"
+         "en-US": "What it reads and fills in (on any table)",
+         "fr-FR": "Ce qu'elle lit et remplit (sur n'importe quelle table)"
         },
         "a": "/slots",
         "style": "cards",
         "cardFields": [
-         "/role"
+         "/role",
+         "/need"
         ],
         "note": {
-         "en-US": "Read by the AI: must be filled in on the record. Filled in by the AI: suggestions the user reviews. Explanations: shown in the AI Assistant, never saved.",
-         "fr-FR": "Lu par l'IA : doit être rempli sur l'enregistrement. Rempli par l'IA : suggestions vérifiées par l'utilisateur. Explications : affichées dans l'assistant IA, jamais enregistrées."
+         "en-US": "This function is generic: it works on any table. These are the kinds of values it reads and fills in; on each table you choose the matching fields in Use on a table. Required: must be on the table and filled in on the record. Optional: used when the table has such a field. Settings: chosen once per table. Explanations: shown in the AI Assistant, never saved.",
+         "fr-FR": "Cette fonction est générique : elle marche sur n'importe quelle table. Voici les valeurs qu'elle lit et remplit ; sur chaque table, vous choisissez les champs correspondants dans « Utiliser sur une table ». Obligatoire : doit exister dans la table et être rempli sur l'enregistrement. Facultatif : utilisé si la table a ce champ. Réglages : choisis une fois par table. Explications : affichées dans l'assistant IA, jamais enregistrées."
         }
        }
       ]
@@ -172,8 +173,8 @@
          }
         ],
         "note": {
-         "en-US": "Names in ${...} are the fields the AI reads, replaced by the values of the record.",
-         "fr-FR": "Les noms entre ${...} sont les champs lus par l'IA, remplacés par les valeurs de l'enregistrement."
+         "en-US": "Names in ${...} are the function's inputs and settings: on each table they are replaced by the values of the fields you chose (or by the setting). A line about an optional input or output the table does not have is left out.",
+         "fr-FR": "Les noms entre ${...} sont les entrées et réglages de la fonction : sur chaque table, ils sont remplacés par les valeurs des champs choisis (ou par le réglage). Une ligne sur une entrée ou une sortie facultative absente de la table est retirée."
         }
        }
       ]
@@ -260,8 +261,8 @@
         "a": "/slots",
         "style": "native",
         "note": {
-         "en-US": "Read by the AI: must be filled in on the record. Filled in by the AI: suggestions the user reviews. Explanations: shown in the AI Assistant, never saved.",
-         "fr-FR": "Lu par l'IA : doit être rempli sur l'enregistrement. Rempli par l'IA : suggestions vérifiées par l'utilisateur. Explications : affichées dans l'assistant IA, jamais enregistrées."
+         "en-US": "This function is generic: it works on any table. These are the kinds of values it reads and fills in; on each table you choose the matching fields in Use on a table. Required: must be on the table and filled in on the record. Optional: used when the table has such a field. Settings: chosen once per table. Explanations: shown in the AI Assistant, never saved.",
+         "fr-FR": "Cette fonction est générique : elle marche sur n'importe quelle table. Voici les valeurs qu'elle lit et remplit ; sur chaque table, vous choisissez les champs correspondants dans « Utiliser sur une table ». Obligatoire : doit exister dans la table et être rempli sur l'enregistrement. Facultatif : utilisé si la table a ce champ. Réglages : choisis une fois par table. Explications : affichées dans l'assistant IA, jamais enregistrées."
         }
        }
       ]
@@ -433,5 +434,5 @@
    ]
   }
  ],
- "x-revision": 7
+ "x-revision": 8
 }

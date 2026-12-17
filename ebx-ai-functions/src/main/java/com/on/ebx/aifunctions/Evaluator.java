@@ -69,6 +69,13 @@ final class Evaluator
 		Evaluator.systemSession = pSystemSession;
 	}
 
+	/** The module's system session (counts kept up to date by the library), else the given one. */
+	static Session systemSessionOr(final Session pSession)
+	{
+		final Session s = Evaluator.systemSession;
+		return s == null ? pSession : s;
+	}
+
 	static void shutdown()
 	{
 		Evaluator.RUNS.shutdownNow();
@@ -89,7 +96,7 @@ final class Evaluator
 			final String url = pLibrary.getString(com.orchestranetworks.schema.Path.parse("/root/Settings/baseUrl"));
 			this.baseUrl = url == null || url.isEmpty() ? "https://api.openai.com/v1" : url.replaceAll("/+$", "");
 			final String m = pLibrary.getString(com.orchestranetworks.schema.Path.parse("/root/Settings/evaluationModel"));
-			this.model = m == null || m.isEmpty() ? "gpt-5-mini" : m;
+			this.model = Labels.current(m == null || m.isEmpty() ? Labels.DEFAULT_TEST_MODEL : m);
 			final Object t = pLibrary.get(com.orchestranetworks.schema.Path.parse("/root/Settings/timeoutSeconds"));
 			this.timeoutSeconds = t instanceof Integer ? ((Integer) t).intValue() : 120;
 		}
@@ -156,6 +163,17 @@ final class Evaluator
 		Evaluator.CASES.put(Integer.valueOf(runId), new java.util.concurrent.ConcurrentHashMap<>());
 		Evaluator.RUNS.submit(() -> Evaluator.run(pLibrary, session, function, cases, runId, model, key, settings, pLog));
 		return runId;
+	}
+
+	/** Runs the function once on values typed in by the user ("Try it"): nothing is recorded. */
+	static Outcome tryOnce(final Adaptation pLibrary, final String pFunctionCode, final String pModel, final String pInputs) throws Exception
+	{
+		final Settings settings = new Settings(pLibrary);
+		final String model = pModel == null || pModel.isEmpty() ? settings.model : pModel;
+		final String key = Evaluator.readKey(settings.keyFile());
+		final FunctionDef function = FunctionDef.of(FunctionDef.functionRecord(pLibrary, pFunctionCode));
+		final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
+		return Evaluator.runCase(client, function, "try", pInputs, "{}", model, key, settings);
 	}
 
 	static List<Adaptation> testCases(final Adaptation pLibrary, final String pCode)
@@ -290,11 +308,7 @@ final class Evaluator
 		try
 		{
 			final JsonNode inputs = AIFunctionsInstaller.MAPPER.readTree(pInputs == null ? "{}" : pInputs);
-			String prompt = pFunction.prompt;
-			for (final FunctionDef.Slot in : pFunction.inputs())
-			{
-				prompt = prompt.replace("${" + in.alias + "}", inputs.path(in.alias).asText(""));
-			}
+			final String prompt = Evaluator.prompt(pFunction, inputs);
 			final List<String> keys = new ArrayList<>();
 			for (final FunctionDef.Slot s : pFunction.slots)
 			{
@@ -336,6 +350,34 @@ final class Evaluator
 			o.error = ex.getMessage() == null ? ex.toString() : ex.getMessage();
 		}
 		return o;
+	}
+
+	/**
+	 * The instructions for a test or a try: an optional input with no value is left out (as on a table that has no such
+	 * field), settings take the test's value or their default, the other inputs are replaced by their value.
+	 */
+	static String prompt(final FunctionDef pFunction, final JsonNode pInputs)
+	{
+		final java.util.Set<String> absent = new java.util.LinkedHashSet<>();
+		final java.util.Map<String, String> settings = new java.util.LinkedHashMap<>();
+		for (final FunctionDef.Slot s : pFunction.slots)
+		{
+			final String v = pInputs.path(s.alias).isValueNode() ? pInputs.path(s.alias).asText("") : "";
+			if (s.isInput() && !s.required && v.trim().isEmpty())
+			{
+				absent.add(s.alias);
+			}
+			else if (s.isSetting())
+			{
+				settings.put(s.alias, v.trim().isEmpty() ? (s.defaultValue == null ? "" : s.defaultValue) : v.trim());
+			}
+		}
+		String prompt = AssistantXml.fill(pFunction.prompt, pFunction, absent, java.util.Collections.emptySet(), settings);
+		for (final FunctionDef.Slot in : pFunction.inputs())
+		{
+			prompt = prompt.replace("${" + in.alias + "}", pInputs.path(in.alias).asText(""));
+		}
+		return prompt;
 	}
 
 	/** Applies each expected rule to the answer; the case passes when every check passes. */

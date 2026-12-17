@@ -60,8 +60,18 @@
          },
          {
           "p": "/alias"
+         },
+         {
+          "p": "/need"
+         },
+         {
+          "p": "/defaultValue"
          }
-        ]
+        ],
+        "note": {
+         "en-US": "Inputs and outputs are generic: on each table you choose the field to use in Use on a table. Optional: the function also works without it.",
+         "fr-FR": "Les entrées et sorties sont génériques : sur chaque table, vous choisissez le champ à utiliser dans « Utiliser sur une table ». Facultatif : la fonction marche aussi sans."
+        }
        }
       ],
       [
@@ -118,5 +128,5 @@
    ]
   }
  ],
- "x-revision": 7
+ "x-revision": 8
 }

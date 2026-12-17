@@ -104,7 +104,9 @@ final class Assignment
 				}
 				if (a.problems.isEmpty())
 				{
-					a.merge = AssistantXml.merge(a.existingText, a.id, a.function, a.mapping, a.target, a.llm, a.temperature);
+					// a function of the same name on the table without this use's markers (installed before the module was removed
+					// and installed again, or by hand) is taken as this one and replaced, keeping its id: no duplicate
+					a.merge = AssistantXml.mergeForPackage(a.existingText, a.id, a.installedId, a.function, a.mapping, a.target, a.llm, a.temperature);
 				}
 			}
 		}
@@ -113,6 +115,17 @@ final class Assignment
 			a.failure = ex.getMessage() == null ? ex.toString() : ex.getMessage();
 		}
 		return a;
+	}
+
+	/** Module models: whether this server may write the model's AI Assistant file (false for a packaged or read-only module, as on SaaS). */
+	boolean moduleFilesWritable()
+	{
+		final File f = this.assistantFile;
+		if (f == null || f.getParentFile() == null)
+		{
+			return false;
+		}
+		return f.exists() ? f.canWrite() : f.getParentFile().canWrite();
 	}
 
 	boolean isDma()
@@ -201,7 +214,8 @@ final class Assignment
 
 	boolean isInstalled()
 	{
-		return "INSTALLED".equals(this.status) || !this.isDma() && this.merge != null && this.merge.replaced;
+		// module models: this use's own block is in the file (a function only matched by name is not installed by this use yet)
+		return "INSTALLED".equals(this.status) || !this.isDma() && this.merge != null && this.merge.replaced && !this.merge.adopted;
 	}
 
 	/** The definition, as it will be written: XML for every kind of model (shown under "View XML"). */
@@ -274,6 +288,40 @@ final class Assignment
 		Assignment.log(pSession, "remove", this.function.code, this.assistantFile, backup);
 		this.update(pSession, "REMOVED", null, "Removed from the AI Assistant of " + this.tableLabel + ". Backup: " + backup.getPath() + ".");
 		return this.activateIfPossible(pSession, pRepository, "Removed from the AI Assistant of " + this.tableLabel + ".");
+	}
+
+	/**
+	 * Module models, when the module is removed from the server: takes this use's two marker comments out of the model's
+	 * AI Assistant file and keeps the function between them as it is, so that it stays a plain AI Assistant function and a
+	 * later installation of the module (whose "Used on tables" ids start again) cannot mistake it for one of its own.
+	 * A copy of the previous file is kept. Returns the file changed, or null when there was nothing to change.
+	 */
+	File detach(final Session pSession) throws Exception
+	{
+		if (this.isDma() || this.existingText == null || this.assistantFile == null || !this.moduleFilesWritable())
+		{
+			return null;
+		}
+		String text = this.existingText;
+		for (final String marker : new String[] { AssistantXml.begin(this.id), AssistantXml.end(this.id) })
+		{
+			final int at = text.indexOf(marker);
+			if (at < 0)
+			{
+				return null;
+			}
+			final int start = text.lastIndexOf('\n', at) + 1;
+			int stop = at + marker.length();
+			if (stop < text.length() && text.charAt(stop) == '\n' && text.substring(start, at).trim().isEmpty())
+			{
+				stop++;
+			}
+			text = text.substring(0, text.substring(start, at).trim().isEmpty() ? start : at) + text.substring(stop);
+		}
+		final File backup = Assignment.backup(this.assistantFile, this.existingText);
+		Files.write(this.assistantFile.toPath(), text.getBytes(StandardCharsets.UTF_8));
+		Assignment.log(pSession, "detach", this.function == null ? "binding " + this.id : this.function.code, this.assistantFile, backup);
+		return this.assistantFile;
 	}
 
 	/** In development mode, reloads the data models at once; otherwise the change waits for the next restart. */

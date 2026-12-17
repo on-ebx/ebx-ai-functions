@@ -220,6 +220,17 @@ FR = {
     "What the function reads, fills in and explains": "Ce que la fonction lit, remplit et explique",
     "Write": "Rédiger",
     "Written by the AI": "Rédigé par l'IA",
+    # 1.1 (2026-12-08): optional inputs and outputs, settings per table
+    "Address line 1": "Ligne d'adresse 1", "Address line 2": "Ligne d'adresse 2", "Address line 3": "Ligne d'adresse 3",
+    "Country of sale": "Pays de vente", "Default value": "Valeur par défaut", "Middle name": "Deuxième prénom",
+    "NACE activity": "Activité NACE", "Required": "Obligatoire", "Optional": "Facultatif", "Required or optional": "Obligatoire ou facultatif", "Setting chosen per table": "Réglage choisi par table", "Suffix": "Suffixe",
+    "What it reads and fills in (on any table)": "Ce qu'elle lit et remplit (sur n'importe quelle table)",
+    "Inputs and outputs are generic: on each table you choose the field to use in Use on a table. Optional: the function also works without it.":
+        "Les entrées et sorties sont génériques : sur chaque table, vous choisissez le champ à utiliser dans « Utiliser sur une table ». Facultatif : la fonction marche aussi sans.",
+    "Names in ${...} are the function's inputs and settings: on each table they are replaced by the values of the fields you chose (or by the setting). A line about an optional input or output the table does not have is left out.":
+        "Les noms entre ${...} sont les entrées et réglages de la fonction : sur chaque table, ils sont remplacés par les valeurs des champs choisis (ou par le réglage). Une ligne sur une entrée ou une sortie facultative absente de la table est retirée.",
+    "This function is generic: it works on any table. These are the kinds of values it reads and fills in; on each table you choose the matching fields in Use on a table. Required: must be on the table and filled in on the record. Optional: used when the table has such a field. Settings: chosen once per table. Explanations: shown in the AI Assistant, never saved.":
+        "Cette fonction est générique : elle marche sur n'importe quelle table. Voici les valeurs qu'elle lit et remplit ; sur chaque table, vous choisissez les champs correspondants dans « Utiliser sur une table ». Obligatoire : doit exister dans la table et être rempli sur l'enregistrement. Facultatif : utilisé si la table a ce champ. Réglages : choisis une fois par table. Explications : affichées dans l'assistant IA, jamais enregistrées.",
     # values of lists, and labels not caught by the scan
     "Draft": "Brouillon", "Published": "Publiée", "Tested": "Testée", "Retired": "Retirée",
     "Read": "Lu par l'IA", "Filled in": "Rempli par l'IA",

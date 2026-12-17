@@ -42,8 +42,8 @@ LIBRARY = {
                   desc="Leave empty to use openai-license.txt in the EBX home folder. Otherwise, the full path of a file on the EBX server that holds the OpenAI key. The key is read at each test run; it is never stored or shown."),
                 F("baseUrl", "str:300", "OpenAI address", default="https://api.openai.com/v1",
                   desc="Address of the OpenAI service (or a compatible one) used to run the tests."),
-                F("evaluationModel", "str:80", "Default test model", default="gpt-5-mini",
-                  desc="AI model used for tests when the AI Assistant administration lists none."),
+                F("evaluationModel", "str:80", "Default test model", default="gpt-6.1-terra",
+                  desc="AI model offered first by Test the function, next to the models of the AI Assistant administration that OpenAI still serves."),
                 F("timeoutSeconds", "int", "Time limit per test (seconds)", default="120"),
             ],
         }
@@ -88,10 +88,13 @@ LIBRARY = {
             "fields": [
                 F("function", "fk:/root/Function", "Function", "pk"),
                 F("slotId", "str:80", "Identifier", "pk"),
-                F("role", "enum:INPUT=Read by the AI,VIRTUAL_INPUT=Extra value given to the AI,OUTPUT=Filled in by the AI,VIRTUAL_OUTPUT=Explanation (shown and not saved)", "Role", "required"),
+                F("role", "enum:INPUT=Read by the AI,VIRTUAL_INPUT=Setting chosen per table,OUTPUT=Filled in by the AI,VIRTUAL_OUTPUT=Explanation (shown and not saved)", "Role", "required"),
                 F("alias", "str:80", "Name in the instructions", "required", desc="The name used in the instructions to the AI, for example ${name}."),
                 F("label", "str:200", "Label"),
                 F("dataType", "str:40", "Data type", default="xs:string"),
+                F("need", "enum:REQUIRED=Required,OPTIONAL=Optional", "Required or optional",
+                  desc="Inputs and outputs. Optional: the function also works on a table that has no such field (it is then left out)."),
+                F("defaultValue", "str:200", "Default value", desc="Settings: the value used on a table when none is chosen in Use on a table."),
                 F("order", "int", "Display order"),
                 F("demoField", "str:300", "Field in the demo table"),
             ],
@@ -190,7 +193,9 @@ DEMO = {
                 F("activitySector", "str:120", "Activity sector"),
                 F("countryCode", "str:2", "Country code (ISO)"),
                 F("countryLabel", "str:80", "Country"),
-                F("street", "str:200", "Street"),
+                F("addressLine1", "str:200", "Address line 1"),
+                F("addressLine2", "str:200", "Address line 2"),
+                F("addressLine3", "str:200", "Address line 3"),
                 F("city", "str:100", "City"),
                 F("postalCode", "str:20", "Postal code"),
                 F("stateRegion", "str:80", "State / region"),
@@ -207,6 +212,7 @@ DEMO = {
                 F("naicsCode", "str:6", "NAICS code"),
                 F("naicsLabel", "str:200", "NAICS industry"),
                 F("naceCode", "str:5", "NACE code"),
+                F("naceLabel", "str:200", "NACE activity"),
             ],
         },
         {
@@ -229,6 +235,7 @@ DEMO = {
                 F("color", "str:60", "Color"),
                 F("material", "str:100", "Material"),
                 F("dimensions", "str:100", "Dimensions"),
+                F("salesCountry", "str:80", "Country of sale"),
                 F("currencyInput", "str:40", "Currency (as entered)"),
                 F("currencyCode", "str:3", "Currency (ISO 4217)"),
                 F("measurementInput", "str:60", "Measurement (as entered)"),
@@ -244,7 +251,10 @@ DEMO = {
                 F("fullName", "str:200", "Full name (as entered)", "required"),
                 F("title", "str:20", "Title"),
                 F("firstName", "str:100", "First name"),
+                F("middleName", "str:100", "Middle name"),
                 F("lastName", "str:100", "Last name"),
+                F("suffix", "str:20", "Suffix"),
+                F("country", "str:80", "Country"),
                 F("jobTitleInput", "str:200", "Job title (as entered)"),
                 F("jobTitle", "str:200", "Job title"),
                 F("jobFunction", "str:60", "Job function"),
@@ -280,7 +290,7 @@ DEMO = {
 # ---------------------------------------------------------------- Layout Designer layouts (ebx-form-layout/1)
 # Written to src/main/resources/com/on/ebx/aifunctions/layouts/<Model>.<Table>.json; "${model}" is replaced at install
 # by the URN of the model (urn:ebx:module:ebx-ai-functions:/WEB-INF/ebx/schemas/<Model>.xsd).
-LAYOUT_REVISION = 7
+LAYOUT_REVISION = 8
 
 
 from labels_fr import FR
@@ -351,15 +361,15 @@ LAYOUTS = {
                   "items": [{"label": L("Test runs"), "fn": "count", "field": "/id", "format": "number"},
                             {"label": L("Best pass rate (%)"), "fn": "max", "field": "/passRate", "format": "number", "decimals": 0}]}],
                 ratio="21"),
-            row([grid("io", "What it reads and fills in", "/slots", cards=["/role"],
-                      note="Read by the AI: must be filled in on the record. Filled in by the AI: suggestions the user reviews. Explanations: shown in the AI Assistant, never saved.")]),
+            row([grid("io", "What it reads and fills in (on any table)", "/slots", cards=["/role", "/need"],
+                      note="This function is generic: it works on any table. These are the kinds of values it reads and fills in; on each table you choose the matching fields in Use on a table. Required: must be on the table and filled in on the record. Optional: used when the table has such a field. Settings: chosen once per table. Explanations: shown in the AI Assistant, never saved.")]),
             row([panel("prompt", "Instructions to the AI", [AREA("/prompt")],
-                       note="Names in ${...} are the fields the AI reads, replaced by the values of the record.")]),
+                       note="Names in ${...} are the function's inputs and settings: on each table they are replaced by the values of the fields you chose (or by the setting). A line about an optional input or output the table does not have is left out.")]),
             row([panel("tune", "Settings", ["/recommendedTemperature", "/locked"], note="Temperature empty: the AI model's default. Keep local changes: a newer library never overwrites this function.")],
                 [panel("lib", "Library", ["/number", "/code", "/pack", "/version", "/demoTable"], ro=True)]),
         ]),
         tab("slots", "Inputs and outputs", [row([grid("slotgrid", "What the function reads, fills in and explains", "/slots",
-                                                      note="Read by the AI: must be filled in on the record. Filled in by the AI: suggestions the user reviews. Explanations: shown in the AI Assistant, never saved.")])],
+                                                      note="This function is generic: it works on any table. These are the kinds of values it reads and fills in; on each table you choose the matching fields in Use on a table. Required: must be on the table and filled in on the record. Optional: used when the table has such a field. Settings: chosen once per table. Explanations: shown in the AI Assistant, never saved.")])],
             count=["/slots"]),
         tab("tests", "Test cases", [row([grid("tcgrid", "Test cases", "/testCases", note="Example values and what the AI is expected to answer. Run them with Test the function.")])],
             count=["/testCases"]),
@@ -375,7 +385,8 @@ LAYOUTS = {
     ("AIFunctionLibrary", "Slot"): ("Inputs and outputs", [
         tab("slot", "Input or output", [
             row([{"type": "hero", "id": "hero", "title": "/label", "sub": ["/function", "/alias"], "chips": ["/role", "/dataType"], "hideCreate": True}]),
-            row([panel("s", "Definition", ["/function", "/role", {"p": "/label", "w": "line"}, "/alias"])],
+            row([panel("s", "Definition", ["/function", "/role", {"p": "/label", "w": "line"}, "/alias", "/need", "/defaultValue"],
+                       note="Inputs and outputs are generic: on each table you choose the field to use in Use on a table. Optional: the function also works without it.")],
                 [panel("t", "Details", ["/dataType", "/order", {"p": "/demoField", "w": "line"}, "/slotId"])]),
         ]),
         info(),
@@ -423,17 +434,17 @@ LAYOUTS = {
             row([panel("id", "Identity", ["/id", {"p": "/name", "w": "line"}, "/countryInput", {"p": "/legalName", "w": "line"}, "/legalEntityIdentifier", "/activitySector", AREA("/description")])],
                 [actions("ai", "AI Assistant", [("Open the AI Assistant", "@executeAssistant", "accent")]),
                  panel("ct", "Contact", ["/email", "/phone"])], ratio="21"),
-            row([panel("addr", "Address", [{"p": "/addressLine", "w": "line"}, "/street", "/city", "/postalCode", "/stateRegion", "/addressCountry", "/countryCode", "/countryLabel"])],
-                [panel("fin", "Tax, bank and industry", ["/taxId", "/taxIdNormalized", "/taxIdValid", "/iban", "/ibanNormalized", "/ibanValid", "/naicsCode", "/naicsLabel", "/naceCode"])]),
+            row([panel("addr", "Address", [{"p": "/addressLine", "w": "line"}, "/addressLine1", "/addressLine2", "/addressLine3", "/city", "/postalCode", "/stateRegion", "/addressCountry", "/countryCode", "/countryLabel"])],
+                [panel("fin", "Tax, bank and industry", ["/taxId", "/taxIdNormalized", "/taxIdValid", "/iban", "/ibanNormalized", "/ibanValid", "/naicsCode", "/naicsLabel", "/naceCode", "/naceLabel"])]),
         ]),
         info(),
     ]),
     ("AIFunctionDemo", "Person"): ("Persons (AI demo)", [
         tab("person", "Person", [
             row([{"type": "hero", "id": "hero", "title": "/fullName", "sub": ["/jobTitle", "/jobFunction"], "chips": ["/seniority"], "hideCreate": True}]),
-            row([panel("as", "As entered", ["/id", {"p": "/fullName", "w": "line"}, "/jobTitleInput", "/birthDateInput"])],
+            row([panel("as", "As entered", ["/id", {"p": "/fullName", "w": "line"}, "/jobTitleInput", "/birthDateInput", "/country"])],
                 [actions("ai", "AI Assistant", [("Open the AI Assistant", "@executeAssistant", "accent")])], ratio="21"),
-            row([panel("n", "Name", ["/title", "/firstName", "/lastName"])], [panel("j", "Job and date", ["/jobTitle", "/jobFunction", "/seniority", "/isoDate"])]),
+            row([panel("n", "Name", ["/title", "/firstName", "/middleName", "/lastName", "/suffix"])], [panel("j", "Job and date", ["/jobTitle", "/jobFunction", "/seniority", "/isoDate"])]),
         ]),
         info(),
     ]),
@@ -454,7 +465,7 @@ LAYOUTS = {
                 [actions("ai", "AI Assistant", [("Open the AI Assistant", "@executeAssistant", "accent")])], ratio="21"),
             row([panel("txt", "Descriptions", [AREA("/marketingDescription"), AREA("/translatedDescription")])]),
             row([panel("cls", "Classification", ["/gs1BrickCode", {"p": "/gs1BrickLabel", "w": "line"}, "/unspscCode", {"p": "/unspscLabel", "w": "line"}, "/tags", "/shortTitle"])],
-                [panel("attr", "Attributes", ["/color", "/material", "/dimensions", "/currencyInput", "/currencyCode", "/measurementInput", "/measureValue", "/measureUnit"])]),
+                [panel("attr", "Attributes", ["/color", "/material", "/dimensions", "/salesCountry", "/currencyInput", "/currencyCode", "/measurementInput", "/measureValue", "/measureUnit"])]),
         ]),
         info(),
     ]),
@@ -629,6 +640,11 @@ def assistant_xml(pack, demo):
         if fields is None:
             errors.append(f"{fn['code']}: unknown demo table {table}")
             continue
+        fn = dict(fn, outputs=[o if isinstance(o, str) else o["field"] for o in fn["outputs"]])
+        prompt = fn["prompt"]
+        for st in fn.get("settings", []):
+            prompt = prompt.replace("${" + st["alias"] + "}", st["default"])
+        fn["prompt"] = prompt
         for s in fn["inputs"]:
             if s["field"] not in fields:
                 errors.append(f"{fn['code']}: input {s['alias']} -> unknown field {s['field']}")

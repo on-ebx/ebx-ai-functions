@@ -1,5 +1,55 @@
 # Release notes
 
+## 1.1.0 (2026-12-16)
+
+**Install and uninstall**
+- Uninstall in two steps: **Settings › Remove from this server** (administrators) removes the AI Functions dataspace, the perspective,
+  the module's forms and explorer and its access rows; then delete the war. Functions installed on tables stay and keep working (in
+  module data models, only the module's two comment lines around each are taken out).
+- In development mode, copying the war into a running EBX sets the module up in seconds, with no restart (checked: install, remove,
+  install again).
+- The module's log is now `<EBX home>/ai-functions/ai-functions.log`, with the same lines in `kernel.log`. Before, a standard
+  `ebx.properties` (module categories at FATAL) hid them.
+
+**Functions** (pack `core` 2.2.4, 131 tests), after a functional review of all 27:
+- Optional inputs and outputs, used only when the table has a field for them (10 functions): *Complete and standardize a postal address*
+  now reads and fills address lines 1 to 3, postal code, city, state or region and country, with only line 1 required; *Split an address
+  written on one line* fills line 2, state or region and country when the table has them; country on legal name, date, currency and
+  industry; title, middle name and suffix on person name; NAICS and NACE labels on industry; the record's name on short title; a
+  per-record target language on *Translate a text*.
+- Settings chosen per table: target units on *Normalize a measurement* (metric by default), default target language on *Translate a
+  text*.
+- IBAN check digits computed rather than guessed; address answers keep each value in its own field; *Split an address* now gives the
+  country when the city and postal code leave no doubt.
+
+**Screens**
+- **Test the function**: *Try it with your own values* (nothing saved), *Save as a test* and *Write a test yourself* for Data Stewards
+  and administrators, *Add more tests* and *Review the tests* links.
+- **Function page**: says the function is generic, marks each input and output Required or Optional, explains that the fields are chosen
+  per table.
+- **Use on a table / Review and install**: second option **Download a package for the data model administrator** (Data Model Assistant:
+  the model's own export with the function added, to import and publish; module: the model's files with the AI Assistant file updated,
+  and a README). Nothing changes on the server. Install is greyed out when a module's files cannot be written (packaged module, SaaS).
+- A function found on a table under the same name, without the module's markers, is replaced in place (same number) instead of being
+  added a second time.
+
+**AI models**
+- OpenAI retired GPT-5 and GPT-5 mini on December 11, 2026. The default test model is now **GPT-6.1 Terra**; Test the function always
+  offers it and hides retired models; Use on a table proposes a current model and labels retired ones; a retired default test model in
+  the Settings is replaced by OpenAI's recommended one.
+- Models entered as **[custom]** in the AI Assistant administration (needed for models EBX 6.3.0 does not list) are recognized.
+
+**Fixes**
+- An administrator who also had the Business User or Requester role got read-only access to the library (1.0.1, not released
+  separately): administrators now get their own read-write rule on both datasets.
+- `docs/FUNCTIONS.md` generation failed on functions with optional outputs.
+
+**Tested** on ON EBX 6.3.0-gp (FastTrack workspace, development mode) with OpenAI GPT-6.1 Terra: 27 of 27 functions pass all their tests
+(131 tests). Functions run in the AI Assistant with GPT-6.2 Sol and GPT-6.1 Terra configured as [custom] models. Checked end to end:
+fresh install of the war into a running EBX, upgrade from 1.1.0 pre-releases (pack 2.2.3 to 2.2.4, 27 functions upgraded),
+Use on a table on a module model (Companies) and a Data Model Assistant model (BurgerProducts) with install, update, remove and
+package download, Try your own values and Save as a test, the uninstall page, and install again.
+
 ## 1.0.0 (2026-12-05)
 
 First public release.

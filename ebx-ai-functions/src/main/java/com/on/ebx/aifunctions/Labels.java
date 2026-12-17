@@ -70,14 +70,55 @@ final class Labels
 		return pSlot.label != null && !pSlot.label.trim().isEmpty() ? pSlot.label : Labels.humanize(pSlot.alias);
 	}
 
-	/** "gpt-5-mini" becomes "GPT-5 mini". */
+	/** The default model of Test the function (OpenAI's fast, efficient model in December 2026). */
+	static final String DEFAULT_TEST_MODEL = "gpt-6.1-terra";
+
+	/** OpenAI models shut down on December 11, 2026, and the replacements OpenAI lists for them. */
+	private static final java.util.Map<String, String> RETIRED = java.util.Map.of("gpt-5-mini", "gpt-6.1-terra", "gpt-5", "gpt-6.2-sol", "gpt-5-nano",
+		"gpt-6-luna");
+
+	/** A model OpenAI no longer serves is replaced by the one OpenAI recommends; other names are kept as they are. */
+	static String current(final String pModel)
+	{
+		return pModel == null ? null : Labels.RETIRED.getOrDefault(pModel.trim(), pModel.trim());
+	}
+
+	/** Whether OpenAI no longer serves the model. */
+	static boolean retired(final String pModel)
+	{
+		return pModel != null && Labels.RETIRED.containsKey(pModel.trim());
+	}
+
+	/** "gpt-5-mini" becomes "GPT-5 mini", "gpt-6.1-terra" becomes "GPT-6.1 Terra". */
 	static String model(final String pModel)
 	{
 		if (pModel == null || pModel.isEmpty())
 		{
 			return "";
 		}
-		return pModel.replaceFirst("^gpt", "GPT").replace("-mini", " mini").replace("-nano", " nano");
+		final StringBuilder b = new StringBuilder();
+		final String[] parts = pModel.replaceFirst("^gpt", "GPT").split("-");
+		for (int i = 0; i < parts.length; i++)
+		{
+			final String p = parts[i];
+			if (i == 0)
+			{
+				b.append(p);
+			}
+			else if (i == 1 && p.matches("[0-9][0-9.]*[a-z]?"))
+			{
+				b.append('-').append(p);
+			}
+			else if (p.equals("mini") || p.equals("nano"))
+			{
+				b.append(' ').append(p);
+			}
+			else
+			{
+				b.append(' ').append(Character.toUpperCase(p.charAt(0))).append(p.substring(1));
+			}
+		}
+		return b.toString();
 	}
 
 	/** One line on what a model is good at, for pickers. */
@@ -87,9 +128,25 @@ final class Labels
 		{
 			return "";
 		}
-		if (pModel.endsWith("-mini") || pModel.endsWith("-nano"))
+		if (Labels.retired(pModel))
+		{
+			return "retired by OpenAI: choose another model";
+		}
+		if (pModel.endsWith("-luna"))
+		{
+			return "fastest, lowest cost";
+		}
+		if (pModel.endsWith("-terra") || pModel.endsWith("-mini") || pModel.endsWith("-nano"))
 		{
 			return "fast, low cost";
+		}
+		if (pModel.endsWith("-sol"))
+		{
+			return "thorough";
+		}
+		if (pModel.endsWith("-astra"))
+		{
+			return "most capable, slowest";
 		}
 		if (pModel.startsWith("gpt-5"))
 		{
@@ -141,7 +198,7 @@ final class Labels
 			{
 				for (Adaptation a; (a = r.nextAdaptation()) != null;)
 				{
-					list.add(new Llm(String.valueOf(a.get(Path.parse("./id"))), a.getString(Path.parse("./label")), a.getString(Path.parse("./LLM_type"))));
+					list.add(new Llm(String.valueOf(a.get(Path.parse("./id"))), a.getString(Path.parse("./label")), Labels.modelOf(a)));
 				}
 			}
 			finally
@@ -164,6 +221,18 @@ final class Labels
 			}
 		});
 		return list;
+	}
+
+	/** The model name of an LLM row: its LLM type, or its custom type when the type is "[custom]" (a model EBX does not list). */
+	private static String modelOf(final Adaptation pRow)
+	{
+		final String type = pRow.getString(Path.parse("./LLM_type"));
+		if (type != null && type.startsWith("[") && pRow.getSchemaNode().getNode(Path.parse("./LLM_customType")) != null)
+		{
+			final String custom = pRow.getString(Path.parse("./LLM_customType"));
+			return custom == null || custom.trim().isEmpty() ? type : custom.trim();
+		}
+		return type;
 	}
 
 	static Llm llm(final Repository pRepository, final String pId)

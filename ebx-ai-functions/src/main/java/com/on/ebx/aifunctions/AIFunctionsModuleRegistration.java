@@ -39,9 +39,10 @@ public final class AIFunctionsModuleRegistration extends ModuleRegistrationListe
 	public void handleRepositoryStartup(final ModuleContextOnRepositoryStartup pContext) throws OperationException
 	{
 		super.handleRepositoryStartup(pContext);
-		pContext.getLoggingCategory().info("[ai-functions] module " + AIFunctionsPaths.VERSION + " starting");
-		AIFunctionsInstaller.install(pContext.getRepository(), pContext.createSystemUserSession("ai-functions"), pContext.getModuleName(),
-			pContext.getLoggingCategory());
+		// kernel.log and <EBX home>/ai-functions/ai-functions.log (see ModuleLog)
+		final com.orchestranetworks.service.LoggingCategory log = ModuleLog.get();
+		log.info("[ai-functions] module " + AIFunctionsPaths.VERSION + " starting");
+		AIFunctionsInstaller.install(pContext.getRepository(), pContext.createSystemUserSession("ai-functions"), pContext.getModuleName(), log);
 		Evaluator.install(pContext.createSystemUserSession("ai-functions-evaluation"));
 	}
 
@@ -59,6 +60,7 @@ public final class AIFunctionsModuleRegistration extends ModuleRegistrationListe
 		pContext.registerUserService(new OnRecord(pContext.getModuleName(), "PreviewExport", AIFunctionsPaths.BINDING, "Review and install",
 			"See what the function does on this table, then install, update or remove it.", ExportService::new));
 		pContext.registerUserService(new DocumentationService.Declaration(pContext.getModuleName()));
+		pContext.registerUserService(new UninstallService.Declaration(pContext.getModuleName()));
 	}
 
 	@Override

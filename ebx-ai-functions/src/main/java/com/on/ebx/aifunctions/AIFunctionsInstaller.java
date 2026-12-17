@@ -87,8 +87,8 @@ public final class AIFunctionsInstaller
 	/**
 	 * After a new version of this module is deployed without restarting EBX, its data models may still be the previous
 	 * ones. In development mode, EBX can reload the data models whose files changed ("Refresh updated data models"):
-	 * done here when the library's model does not have a field this version needs. In production mode the new model is
-	 * read at the next restart.
+	 * done here at each start. In production mode the new model is read at the next restart; a warning is logged when
+	 * the library's model lacks a field this version needs.
 	 */
 	private static void reloadOwnModelsIfNeeded(final Repository pRepository, final LoggingCategory pLog)
 	{
@@ -115,22 +115,9 @@ public final class AIFunctionsInstaller
 			}
 			return;
 		}
-		if (library.getSchemaNode().getNode(Path.parse("/root/Function/displayGroup")) != null)
-		{
-			return;
-		}
-		if (!AIFunctionsPaths.developmentMode())
+		if (library.getSchemaNode().getNode(Path.parse("/root/Slot/need")) == null)
 		{
 			pLog.warn("[ai-functions] the library's data model is older than this module: restart EBX to load the new one");
-			return;
-		}
-		try
-		{
-			pLog.info("[ai-functions] data models reloaded: " + pRepository.refreshSchemas(false));
-		}
-		catch (final RuntimeException ex)
-		{
-			pLog.warn("[ai-functions] data models not reloaded: " + ex);
 		}
 	}
 
@@ -350,6 +337,46 @@ public final class AIFunctionsInstaller
 						uses.close();
 					}
 				}
+				// inputs and outputs renamed by a newer pack: the tables the function is used on keep their field choices
+				final java.util.Iterator<java.util.Map.Entry<String, JsonNode>> moved = pPack.path("slotRenamed").fields();
+				while (moved.hasNext())
+				{
+					final java.util.Map.Entry<String, JsonNode> m = moved.next();
+					final com.onwbp.adaptation.RequestResult uses = pLibrary.getTable(AIFunctionsPaths.BINDING)
+						.createRequestResult("./function='" + m.getKey().replace("'", "''") + "'");
+					try
+					{
+						for (Adaptation b; (b = uses.nextAdaptation()) != null;)
+						{
+							final String json = b.getString(AIFunctionsPaths.field("fieldMapping"));
+							final com.fasterxml.jackson.databind.node.ObjectNode mapping = json == null || json.isEmpty() ? AIFunctionsInstaller.MAPPER.createObjectNode()
+								: (com.fasterxml.jackson.databind.node.ObjectNode) AIFunctionsInstaller.MAPPER.readTree(json);
+							boolean changed = false;
+							final java.util.Iterator<java.util.Map.Entry<String, JsonNode>> renames = m.getValue().fields();
+							while (renames.hasNext())
+							{
+								final java.util.Map.Entry<String, JsonNode> r = renames.next();
+								if (mapping.has(r.getKey()) && !mapping.has(r.getValue().asText()))
+								{
+									mapping.set(r.getValue().asText(), mapping.get(r.getKey()));
+									mapping.remove(r.getKey());
+									changed = true;
+								}
+							}
+							if (changed)
+							{
+								final com.orchestranetworks.service.ValueContextForUpdate v = pContext.getContext(b.getAdaptationName());
+								v.setValue(AIFunctionsInstaller.MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(mapping), AIFunctionsPaths.field("fieldMapping"));
+								pContext.doModifyContent(b, v);
+								pLog.info("[ai-functions] used on tables " + b.get(AIFunctionsPaths.field("id")) + ": field choices moved to the new inputs and outputs of " + m.getKey());
+							}
+						}
+					}
+					finally
+					{
+						uses.close();
+					}
+				}
 				for (final JsonNode retired : pPack.path("retired"))
 				{
 					final String old = retired.asText();
@@ -398,14 +425,26 @@ public final class AIFunctionsInstaller
 		for (final JsonNode in : pFn.path("inputs"))
 		{
 			final String alias = AIFunctionsInstaller.text(in, "alias");
-			rows.add(new Row(AIFunctionsPaths.SLOT, code, "in." + alias).set("function", code).set("slotId", "in." + alias).set("role", "INPUT")
-				.set("alias", alias).set("label", Labels.humanize(alias)).set("order", String.valueOf(++order)).set("demoField", "/root/" + table + "/" + AIFunctionsInstaller.text(in, "field")));
+			final Row slot = new Row(AIFunctionsPaths.SLOT, code, "in." + alias).set("function", code).set("slotId", "in." + alias).set("role", "INPUT")
+				.set("alias", alias).set("label", in.hasNonNull("label") ? in.path("label").asText() : Labels.humanize(alias)).set("order", String.valueOf(++order))
+				.set("demoField", "/root/" + table + "/" + AIFunctionsInstaller.text(in, "field"));
+			rows.add(slot.set("need", in.path("required").asBoolean(true) ? "REQUIRED" : "OPTIONAL"));
 		}
 		for (final JsonNode out : pFn.path("outputs"))
 		{
-			final String field = out.asText();
-			rows.add(new Row(AIFunctionsPaths.SLOT, code, "out." + field).set("function", code).set("slotId", "out." + field).set("role", "OUTPUT")
-				.set("alias", field).set("label", Labels.humanize(field)).set("order", String.valueOf(++order)).set("demoField", "/root/" + table + "/" + field));
+			// "field", or {"field": ..., "required": false, "label": ...}
+			final String field = out.isTextual() ? out.asText() : AIFunctionsInstaller.text(out, "field");
+			final Row slot = new Row(AIFunctionsPaths.SLOT, code, "out." + field).set("function", code).set("slotId", "out." + field).set("role", "OUTPUT")
+				.set("alias", field).set("label", out.hasNonNull("label") ? out.path("label").asText() : Labels.humanize(field)).set("order", String.valueOf(++order))
+				.set("demoField", "/root/" + table + "/" + field);
+			rows.add(slot.set("need", out.path("required").asBoolean(true) ? "REQUIRED" : "OPTIONAL"));
+		}
+		for (final JsonNode st : pFn.path("settings"))
+		{
+			final String alias = AIFunctionsInstaller.text(st, "alias");
+			rows.add(new Row(AIFunctionsPaths.SLOT, code, "set." + alias).set("function", code).set("slotId", "set." + alias).set("role", "VIRTUAL_INPUT")
+				.set("alias", alias).set("label", AIFunctionsInstaller.text(st, "label")).set("defaultValue", AIFunctionsInstaller.text(st, "default"))
+				.set("order", String.valueOf(++order)));
 		}
 		for (final JsonNode vo : pFn.path("virtualOutputs"))
 		{
@@ -455,7 +494,7 @@ public final class AIFunctionsInstaller
 		pContext.doModifyContent(pRecord, context);
 	}
 
-	/** Deletes the records matching the filter (and whose first key value starts with the prefix, when given). */
+	/** Whether a record of "Used on tables" refers to the function. */
 	private static boolean isUsed(final Adaptation pLibrary, final String pCode)
 	{
 		final RequestResult uses = pLibrary.getTable(AIFunctionsPaths.BINDING).createRequestResult("./function='" + pCode.replace("'", "''") + "'");
@@ -495,6 +534,7 @@ public final class AIFunctionsInstaller
 		AIFunctionsInstaller.deleteWhere(pContext, pLibrary.getTable(AIFunctionsPaths.FUNCTION), "./code='" + pCode.replace("'", "''") + "'", null);
 	}
 
+	/** Deletes the records matching the filter (and whose primary key starts with the prefix, when given). */
 	private static void deleteWhere(final ProcedureContext pContext, final AdaptationTable pTable, final String pXPath, final String pIdPrefix)
 		throws OperationException
 	{

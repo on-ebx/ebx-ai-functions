@@ -26,6 +26,8 @@ final class AssistantXml
 		final int id;
 		final String label;
 		final boolean ours;
+		/** The table the function is on (one file holds the functions of every table of the model). */
+		String tablePath;
 
 		Existing(final int pId, final String pLabel, final boolean pOurs)
 		{
@@ -41,6 +43,8 @@ final class AssistantXml
 		String text;
 		int functionId;
 		boolean replaced;
+		/** The function replaced was found by its name or id, not by this use's markers. */
+		boolean adopted;
 		final List<Existing> existing = new ArrayList<>();
 	}
 
@@ -74,14 +78,107 @@ final class AssistantXml
 			final String path = pMapping.get(slot.slotId);
 			if (path == null || path.isEmpty())
 			{
-				problems.add((slot.isInput() ? "Input" : "Output") + " '" + slot.alias + "' is not mapped to a field of the table.");
+				if (slot.required)
+				{
+					problems.add((slot.isInput() ? "Input" : "Output") + " '" + slot.alias + "' is not mapped to a field of the table.");
+				}
 			}
 			else if (pTable.byPath(path) == null)
 			{
 				problems.add("'" + path + "' (for " + slot.alias + ") is not a field of " + pTable.tablePath + ".");
 			}
 		}
+		// the AI Assistant fills each field once: two answers cannot go into the same field
+		final Map<String, String> filledBy = new LinkedHashMap<>();
+		for (final FunctionDef.Slot out : pFunction.outputs())
+		{
+			final String path = pMapping.get(out.slotId);
+			if (path != null && !path.isEmpty())
+			{
+				final String other = filledBy.put(path, Labels.of(out));
+				if (other != null)
+				{
+					final TargetTable.Field f = pTable.byPath(path);
+					problems.add("'" + other + "' and '" + Labels.of(out) + "' would both fill " + (f == null ? path : f.name)
+						+ ": choose another field for one of them, or Not used on this table.");
+				}
+			}
+		}
 		return problems;
+	}
+
+	/** Whether an input or output is used on the table (an optional one may be left out). */
+	static boolean used(final FunctionDef.Slot pSlot, final Map<String, String> pMapping)
+	{
+		final String path = pMapping.get(pSlot.slotId);
+		return path != null && !path.isEmpty();
+	}
+
+	/** The value of a setting on the table: the one chosen, else the function's default. */
+	static String setting(final FunctionDef.Slot pSlot, final Map<String, String> pMapping)
+	{
+		final String v = pMapping.get(pSlot.mappingKey());
+		if (v != null && !v.trim().isEmpty())
+		{
+			return v.trim();
+		}
+		return pSlot.defaultValue == null ? "" : pSlot.defaultValue;
+	}
+
+	/**
+	 * The instructions for one use of the function: lines that name an input left out (${alias}) or an output left out
+	 * ("- alias:") are dropped, and settings (${alias}) are replaced by their value.
+	 */
+	static String fill(final String pPrompt, final FunctionDef pFunction, final java.util.Set<String> pAbsentInputs, final java.util.Set<String> pAbsentOutputs,
+		final Map<String, String> pSettings)
+	{
+		final StringBuilder b = new StringBuilder();
+		for (final String line : (pPrompt == null ? "" : pPrompt).split("\n", -1))
+		{
+			boolean drop = false;
+			for (final String a : pAbsentInputs)
+			{
+				drop |= line.contains("${" + a + "}");
+			}
+			for (final String o : pAbsentOutputs)
+			{
+				drop |= Pattern.compile("^\\s*-\\s*" + Pattern.quote(o) + "\\s*:").matcher(line).find();
+			}
+			if (!drop)
+			{
+				b.append(line).append('\n');
+			}
+		}
+		String text = b.length() > 0 ? b.substring(0, b.length() - 1) : "";
+		for (final Map.Entry<String, String> e : pSettings.entrySet())
+		{
+			text = text.replace("${" + e.getKey() + "}", e.getValue());
+		}
+		return text;
+	}
+
+	/** {@link #fill} for a table: inputs and outputs not mapped are left out, settings take the table's values. */
+	static String fill(final FunctionDef pFunction, final Map<String, String> pMapping)
+	{
+		final java.util.Set<String> absentIn = new java.util.LinkedHashSet<>();
+		final java.util.Set<String> absentOut = new java.util.LinkedHashSet<>();
+		final Map<String, String> settings = new LinkedHashMap<>();
+		for (final FunctionDef.Slot s : pFunction.slots)
+		{
+			if (s.isInput() && !AssistantXml.used(s, pMapping))
+			{
+				absentIn.add(s.alias);
+			}
+			else if (s.isOutput() && !AssistantXml.used(s, pMapping))
+			{
+				absentOut.add(s.alias);
+			}
+			else if (s.isSetting())
+			{
+				settings.put(s.alias, AssistantXml.setting(s, pMapping));
+			}
+		}
+		return AssistantXml.fill(pFunction.prompt, pFunction, absentIn, absentOut, settings);
 	}
 
 	/** The output name the model sees for a slot: the leaf name of the target field. */
@@ -90,6 +187,10 @@ final class AssistantXml
 		final Map<String, String> names = new LinkedHashMap<>();
 		for (final FunctionDef.Slot out : pFunction.outputs())
 		{
+			if (!AssistantXml.used(out, pMapping))
+			{
+				continue;
+			}
 			final TargetTable.Field f = pTable.byPath(pMapping.getOrDefault(out.slotId, ""));
 			names.put(out.alias, f == null ? out.alias : f.name);
 		}
@@ -117,7 +218,7 @@ final class AssistantXml
 	static String prompt(final FunctionDef pFunction, final Map<String, String> pMapping, final TargetTable pTable)
 	{
 		final Map<String, String> outputNames = AssistantXml.outputNames(pFunction, pMapping, pTable);
-		String prompt = AssistantXml.prompt(pFunction, outputNames, AssistantXml.virtualIds(pFunction, outputNames));
+		String prompt = AssistantXml.prompt(AssistantXml.fill(pFunction, pMapping), outputNames, AssistantXml.virtualIds(pFunction, outputNames));
 		final java.util.List<String> limits = new java.util.ArrayList<>();
 		for (final FunctionDef.Slot out : pFunction.outputs())
 		{
@@ -134,17 +235,26 @@ final class AssistantXml
 		return prompt;
 	}
 
-	static String prompt(final FunctionDef pFunction, final Map<String, String> pOutputNames, final Map<String, String> pVirtualIds)
+	static String prompt(final String pPrompt, final Map<String, String> pOutputNames, final Map<String, String> pVirtualIds)
 	{
-		String prompt = pFunction.prompt;
+		String prompt = pPrompt;
 		final Map<String, String> renames = new LinkedHashMap<>(pOutputNames);
 		renames.putAll(pVirtualIds);
 		for (final Map.Entry<String, String> e : renames.entrySet())
 		{
 			if (!e.getKey().equals(e.getValue()))
 			{
-				// whole words only, never inside a ${placeholder}
-				prompt = prompt.replaceAll("(?<![\\w${])" + Pattern.quote(e.getKey()) + "(?![\\w}])", Matcher.quoteReplacement(e.getValue()));
+				if (e.getKey().matches("[a-z]+"))
+				{
+					// a plain word (city, email, country): renamed only where it names the answer ("- city:"), never in the sentences
+					prompt = Pattern.compile("(?m)^(\\s*-\\s*)" + Pattern.quote(e.getKey()) + "(\\s*:)").matcher(prompt)
+						.replaceAll("$1" + Matcher.quoteReplacement(e.getValue()) + "$2");
+				}
+				else
+				{
+					// a technical name (postalCode, addressLine1): whole words only, never inside a ${placeholder}
+					prompt = prompt.replaceAll("(?<![\\w${])" + Pattern.quote(e.getKey()) + "(?![\\w}])", Matcher.quoteReplacement(e.getValue()));
+				}
 			}
 		}
 		// safeguard: the AI Assistant maps the answer by field name, so every output must be named in the instructions
@@ -179,6 +289,10 @@ final class AssistantXml
 		x.append(i).append("    <LLM>").append(Html.esc(pLlm)).append("</LLM>\n");
 		for (final FunctionDef.Slot in : pFunction.inputs())
 		{
+			if (!AssistantXml.used(in, pMapping))
+			{
+				continue;
+			}
 			x.append(i).append("    <inputFields>\n");
 			x.append(i).append("        <field>").append(Html.esc(pMapping.get(in.slotId))).append("</field>\n");
 			x.append(i).append("        <alias>").append(Html.esc(in.alias)).append("</alias>\n");
@@ -186,6 +300,10 @@ final class AssistantXml
 		}
 		for (final FunctionDef.Slot out : pFunction.outputs())
 		{
+			if (!AssistantXml.used(out, pMapping))
+			{
+				continue;
+			}
 			x.append(i).append("    <outputFields>\n");
 			x.append(i).append("        <field>").append(Html.esc(pMapping.get(out.slotId))).append("</field>\n");
 			x.append(i).append("    </outputFields>\n");
@@ -237,8 +355,11 @@ final class AssistantXml
 		while (m.find())
 		{
 			final Matcher l = AssistantXml.LABEL.matcher(m.group(2));
-			list.add(new Existing(Integer.parseInt(m.group(1)), l.find() ? l.group(1).trim() : "(no English label)",
-				own != null && own.contains(m.group())));
+			final Existing e = new Existing(Integer.parseInt(m.group(1)), l.find() ? l.group(1).trim() : "(no English label)",
+				own != null && own.contains(m.group()));
+			final Matcher t = Pattern.compile("<tablePath>(.*?)</tablePath>", Pattern.DOTALL).matcher(m.group(2));
+			e.tablePath = t.find() ? t.group(1).trim() : null;
+			list.add(e);
 		}
 		return list;
 	}
@@ -306,6 +427,51 @@ final class AssistantXml
 		return merge;
 	}
 
+	/**
+	 * The merge used for installs and packages, into a file that may not have this use's markers (a data model assistant
+	 * export regenerates the file; a module removed and installed again starts its uses again). Without markers, the function this use was installed as (its id), or else a function on the
+	 * same table with the same English label, is taken as this one: it is replaced and keeps its id.
+	 */
+	static Merge mergeForPackage(final String pExisting, final int pBinding, final Integer pInstalledId, final FunctionDef pFunction,
+		final Map<String, String> pMapping, final TargetTable pTable, final String pLlm, final BigDecimal pTemperature)
+	{
+		String text = pExisting;
+		Integer keepId = null;
+		if (text != null && AssistantXml.ownBlock(text, pBinding) == null)
+		{
+			final Matcher m = AssistantXml.FUNCTION.matcher(text);
+			while (m.find())
+			{
+				final Matcher l = AssistantXml.LABEL.matcher(m.group(2));
+				final Matcher t = Pattern.compile("<tablePath>(.*?)</tablePath>", Pattern.DOTALL).matcher(m.group(2));
+				final boolean sameTable = t.find() && t.group(1).trim().equals(pTable.tablePath);
+				// the id the function was installed with, else the same label (the library may have renamed it since)
+				final boolean byId = pInstalledId != null && m.group(1).equals(String.valueOf(pInstalledId));
+				if (sameTable && (byId || pInstalledId == null && l.find() && Html.unesc(l.group(1).trim()).equals(pFunction.name)))
+				{
+					keepId = Integer.valueOf(m.group(1));
+					final int start = text.lastIndexOf('\n', m.start()) + 1;
+					int stop = m.end();
+					if (stop < text.length() && text.charAt(stop) == '\n')
+					{
+						stop++;
+					}
+					text = text.substring(0, start) + text.substring(stop);
+					break;
+				}
+			}
+		}
+		final Merge merge = AssistantXml.merge(text, pBinding, pFunction, pMapping, pTable, pLlm, pTemperature);
+		if (keepId != null && merge.functionId != keepId.intValue())
+		{
+			merge.text = merge.text.replaceFirst("(" + Pattern.quote(AssistantXml.begin(pBinding)) + "\\s*<assistanceFunctions>\\s*<id>)\\d+(</id>)", "$1" + keepId + "$2");
+			merge.functionId = keepId.intValue();
+		}
+		merge.adopted = !merge.replaced && keepId != null;
+		merge.replaced = merge.replaced || keepId != null;
+		return merge;
+	}
+
 	/** The text with this binding's block taken out (null when the file holds no block of it). */
 	static String remove(final String pExisting, final int pBinding)
 	{
@@ -345,11 +511,19 @@ final class AssistantXml
 		final com.fasterxml.jackson.databind.node.ArrayNode in = f.putArray("input_fields");
 		for (final FunctionDef.Slot s : pFunction.inputs())
 		{
+			if (!AssistantXml.used(s, pMapping))
+			{
+				continue;
+			}
 			in.addObject().put("field", pMapping.get(s.slotId)).put("alias", s.alias);
 		}
 		final com.fasterxml.jackson.databind.node.ArrayNode out = f.putArray("output_fields");
 		for (final FunctionDef.Slot s : pFunction.outputs())
 		{
+			if (!AssistantXml.used(s, pMapping))
+			{
+				continue;
+			}
 			out.addObject().put("field", pMapping.get(s.slotId));
 		}
 		final com.fasterxml.jackson.databind.node.ArrayNode v = f.putArray("virtual_output_fields");
